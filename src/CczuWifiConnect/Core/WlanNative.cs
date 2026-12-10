@@ -87,19 +87,19 @@ public static class WlanNative
             AppLogger.Info($"WlanConnect({targetSsid}) -> res={connRc}");
             if (connRc != Ok) return (false, st, $"发起 Wi-Fi 连接失败（错误码 {connRc}），请检查电脑 Wi-Fi 开关是否开启");
 
-            var start = Environment.TickCount64;
+            var start = Compat.TickMs;
             var retried = false;
-            while (Environment.TickCount64 - start < 10_000)
+            while (Compat.TickMs - start < 10_000)
             {
                 ct.ThrowIfCancellationRequested();
                 await signal.WaitAsync(250, ct);
                 var cur = QueryStatus(h);
                 if (cur.IsConnected && cur.CurrentSsid.Equals(targetSsid, StringComparison.OrdinalIgnoreCase))
                 {
-                    AppLogger.Info($"Wi-Fi 已关联到 {cur.CurrentSsid}（信号 {cur.SignalQuality}%，耗时 {(Environment.TickCount64 - start) / 1000.0:F2}s）");
+                    AppLogger.Info($"Wi-Fi 已关联到 {cur.CurrentSsid}（信号 {cur.SignalQuality}%，耗时 {(Compat.TickMs - start) / 1000.0:F2}s）");
                     return (true, cur, $"已连接 {cur.CurrentSsid}");
                 }
-                if (!retried && Environment.TickCount64 - start >= 3_500)
+                if (!retried && Compat.TickMs - start >= 3_500)
                 {
                     retried = true;
                     onProgress?.Invoke($"正在搜索并重试连接「{targetSsid}」...");
@@ -142,7 +142,7 @@ public static class WlanNative
                 var len = (int)Math.Min(a.Assoc.Ssid.Len, 32u);
                 var ssid = len > 0 ? Encoding.UTF8.GetString(a.Assoc.Ssid.Bytes, 0, len) : a.Profile ?? "";
                 var bssid = a.Assoc.Bssid is { Length: 6 } b ? $"{b[0]:X2}:{b[1]:X2}:{b[2]:X2}:{b[3]:X2}:{b[4]:X2}:{b[5]:X2}" : "";
-                return new(true, g, sel.Desc, a.State == 1 && ssid.Length > 0, ssid, (int)Math.Clamp(a.Assoc.Sig, 0u, 100u), bssid);
+                return new(true, g, sel.Desc, a.State == 1 && ssid.Length > 0, ssid, (int)Math.Min(a.Assoc.Sig, 100u), bssid);
             }
             finally { WlanFreeMemory(d); }
         }
@@ -169,6 +169,6 @@ public static class WlanNative
         var bytes = Encoding.UTF8.GetBytes(ssid);
         if (bytes.Length is 0 or > 32) throw new ArgumentException("SSID 须为 1~32 UTF-8 字节", nameof(ssid));
         var esc = SecurityElement.Escape(ssid) ?? ssid;
-        return $"<?xml version=\"1.0\"?><WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\"><name>{esc}</name><SSIDConfig><SSID><hex>{Convert.ToHexString(bytes)}</hex><name>{esc}</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>manual</connectionMode><MSM><security><authEncryption><authentication>open</authentication><encryption>none</encryption><useOneX>false</useOneX></authEncryption></security></MSM></WLANProfile>";
+        return $"<?xml version=\"1.0\"?><WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\"><name>{esc}</name><SSIDConfig><SSID><hex>{BitConverter.ToString(bytes).Replace("-", "")}</hex><name>{esc}</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>manual</connectionMode><MSM><security><authEncryption><authentication>open</authentication><encryption>none</encryption><useOneX>false</useOneX></authEncryption></security></MSM></WLANProfile>";
     }
 }

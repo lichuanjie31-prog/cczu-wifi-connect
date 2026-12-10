@@ -5,20 +5,20 @@ using System.Text.RegularExpressions;
 
 namespace CczuWifiConnect.Core;
 
-public static partial class AppLogger
+public static class AppLogger
 {
     private const long MaxLogBytes = 256 * 1024;
     private static readonly ConcurrentQueue<string> Queue = new();
     private static int _draining;
 
-    [GeneratedRegex(@"(user_password|password|passwd|pwd|upass)=([^&\s]+)", RegexOptions.IgnoreCase)] private static partial Regex QuerySecretRe();
-    [GeneratedRegex(@"(""(?:user_password|password|passwd|pwd|upass)""\s*:\s*"")((?:\\.|[^""])*)("")", RegexOptions.IgnoreCase)] private static partial Regex JsonSecretRe();
+    private static readonly Regex QuerySecretRe = new(@"(user_password|password|passwd|pwd|upass)=([^&\s]+)", RegexOptions.IgnoreCase);
+    private static readonly Regex JsonSecretRe = new(@"(""(?:user_password|password|passwd|pwd|upass)""\s*:\s*"")((?:\\.|[^""])*)("")", RegexOptions.IgnoreCase);
 
     public static string Redact(string? text)
     {
         if (string.IsNullOrEmpty(text)) return "";
         if (text.IndexOf("pass", StringComparison.OrdinalIgnoreCase) < 0 && text.IndexOf("pwd", StringComparison.OrdinalIgnoreCase) < 0) return text;
-        return JsonSecretRe().Replace(QuerySecretRe().Replace(text, "$1=***"), "$1***$3");
+        return JsonSecretRe.Replace(QuerySecretRe.Replace(text, "$1=***"), "$1***$3");
     }
 
     public static void Info(string m) => Enqueue("INFO", m);

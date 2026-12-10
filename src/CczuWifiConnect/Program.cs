@@ -13,7 +13,6 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         if (args.Any(a => a.Equals("--diag", StringComparison.OrdinalIgnoreCase))) { RunDiagnostics(args); return 0; }
 
         using var mutex = new Mutex(true, MutexName, out var isFirst);
@@ -28,7 +27,7 @@ public static class Program
         var config = AppConfig.LoadOrCreate();
         var earlyCts = new CancellationTokenSource();
         var earlySnaps = new List<ConnectionSnapshot>();
-        var earlyLock = new Lock();
+        var earlyLock = new object();
         Action<ConnectionSnapshot>? uiSink = null;
 
         var earlyTask = Task.Run(() => new Connector().ConnectAsync(config, snap =>

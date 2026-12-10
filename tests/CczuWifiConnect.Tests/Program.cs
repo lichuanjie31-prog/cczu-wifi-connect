@@ -14,7 +14,6 @@ public static class Program
 {
     public static async Task<int> Main(string[] args)
     {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         Console.OutputEncoding = Encoding.UTF8;
 
         Console.WriteLine("=== 1. PROPERTY-BASED REGRESSION & INVARIANT TEST SUITE ===");
@@ -83,21 +82,21 @@ public static class Program
                 try { ctx = await listener.GetContextAsync(); } catch { break; }
                 ctx.Response.StatusCode = 200;
                 ctx.Response.ContentLength64 = okBytes.Length;
-                await ctx.Response.OutputStream.WriteAsync(okBytes);
+                await ctx.Response.OutputStream.WriteAsync(okBytes, 0, okBytes.Length);
                 ctx.Response.Close();
             }
         });
 
-        // Simulate v1 per-connect path: construct 2 SocketsHttpHandler+HttpClient + TestTcp + GET
+        // Simulate v1 per-connect path: construct 2 HttpClientHandler+HttpClient + TestTcp + GET
         var swOldHttp = Stopwatch.StartNew();
         for (var i = 0; i < 20; i++)
         {
-            using var h1 = new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = true };
-            using var h2 = new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false };
+            using var h1 = new HttpClientHandler { UseProxy = false, AllowAutoRedirect = true };
+            using var h2 = new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false };
             using var c1 = new HttpClient(h1);
             using var c2 = new HttpClient(h2);
             using (var probe = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp))
-                await probe.ConnectAsync(IPAddress.Loopback, port);
+                await Task.Factory.FromAsync(probe.BeginConnect, probe.EndConnect, IPAddress.Loopback, port, null);
             using var resp = await c1.GetAsync($"http://127.0.0.1:{port}/eportal/?c=Portal&a=login&callback=dr1003");
             _ = await resp.Content.ReadAsByteArrayAsync();
         }

@@ -113,7 +113,7 @@ public partial class MainWindow : Window
         AuroraTone.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(Color.FromArgb(0x66, tone.R, tone.G, tone.B), Ms(700)));
 
         for (var n = 1; n <= 3; n++) ApplyStep(n, step, failed, done);
-        Animate(TrackScale, ScaleTransform.ScaleXProperty, done ? 1 : Math.Clamp((step - 1) / 2.0, 0, 1), 520);
+        Animate(TrackScale, ScaleTransform.ScaleXProperty, done ? 1 : Compat.Clamp((step - 1) / 2.0, 0, 1), 520);
 
         if (!changed) return;
         SpinnerRing.Visibility = spin ? Visibility.Visible : Visibility.Collapsed;

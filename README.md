@@ -1,17 +1,26 @@
 # CCZU-CMCC 一键校园网
 
-> 你是否有过这样的困恼：每次连接校园网都需要打开校园网的浏览器页面，都需要填写你的手机号并且点击验证码，等待验证码的发送，前前后后也得1分钟（有时候卡的时候甚至5分钟也没折腾好）
-> 为了解决这样的困恼，这个项目诞生了。
+常州大学 `CCZU-CMCC` 校园网的 Windows 一键连接工具。
 
-> 你不再需要打开校园网连接的浏览器页面，不再需要浪费几分钟的时间连接网络
+每次联网都要打开认证网页、填手机号、等验证码，顺利也得 1 分钟，卡的时候 5 分钟都弄不好。
+其实收到过的验证码可以一直用。所以有了这个工具：**双击一次，通常 3 秒内连上网。**
 
-> 你只需要双击程序，3s内自动连上网
+## 三步上手
 
-常州大学 `CCZU-CMCC` 移动校园网的 Windows 一键连接工具。**双击一次**，自动连 Wi-Fi、等待分配 IP、完成认证。
+**第 1 步：下载**（现在还没网的话，先用手机热点）
 
+[点这里下载](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases/latest/download/CCZU-WiFi-Connect.exe)（约 140 KB），放进一个单独的、可写入的文件夹（不要放在 `Program Files`）。支持 64 位 Windows 10 / 11，不用安装任何东西。
 
-> **手动联网约 1分钟 → 用本工具通常 3 秒内**
-> （作者实测：19 次联网日志中位数 1.8 秒，最慢 4.2 秒。实际耗时受信号强度、DHCP 分配速度和认证网关响应影响。）
+**第 2 步：打开**
+
+双击运行。如果弹出「Windows 已保护你的电脑」，点「更多信息」→「仍要运行」。
+
+**第 3 步：填一次账号**
+
+- **校园网账号**：你的手机号
+- **密码/验证码**：认证网页发到你手机的验证码。以前收到的短信还在就直接用；没有就打开认证网页获取一次
+
+点「保存并重新连接」。以后双击就能联网。
 
 > 非学校或中国移动官方工具，仅供登录本人账号使用。
 
@@ -20,6 +29,9 @@
   <img src="docs/connected.png" width="380" alt="连接成功">
   <br><sub>界面示意，图中为示例数据</sub>
 </p>
+
+> **手动联网约 1 分钟 → 用本工具通常 3 秒内**
+> （作者实测：19 次联网日志中位数 1.8 秒，最慢 4.2 秒。实际耗时受信号强度、DHCP 分配速度和认证网关响应影响。）
 
 ## 原理
 
@@ -117,7 +129,7 @@ GET http://211.103.11.101:801/eportal/?c=Portal&a=login
 
 ### 轻
 
-- **单个 exe，约 320 KB**，免安装。
+- **单个 exe，约 140 KB**，免安装。使用 Windows 自带的 .NET Framework 4.8，不用另装运行环境。
 - **没有第三方依赖包**。
 - **不常驻后台**：联网完就退出，没有服务，也不自启动。
 
@@ -128,16 +140,7 @@ GET http://211.103.11.101:801/eportal/?c=Portal&a=login
 - 支持注销下线（按住约 1 秒，防止误触）。
 - 可一键创建桌面快捷方式、查看日志。
 
-## 食用方法
-
-**环境要求**：64 位 Windows 10 / 11，带无线网卡，安装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)。
-
-1. 从 [Releases](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases) 下载 exe，放到一个单独的、可写入的文件夹（不要放在 `Program Files`）。
-2. 双击运行。首次使用会提示未填写账号，并自动展开设置面板。
-3. 填写校园网账号和密码，点「保存并重新连接」。
-4. 以后双击即可联网。
-
-### 配置项
+## 配置
 
 设置保存在 exe 同目录的 `config.json`：
 
@@ -154,10 +157,10 @@ GET http://211.103.11.101:801/eportal/?c=Portal&a=login
 
 ## 常见问题
 
-**联网失败怎么排查？** 点「设置 → 日志」查看 `cczu-connect.log`，或运行诊断：
+**联网失败怎么排查？** 点「设置 → 日志」查看 `cczu-connect.log`，或在程序所在文件夹打开 PowerShell，运行诊断：
 
 ```powershell
-.\CCZU一键联网.exe --diag --out diag.txt
+.\CCZU-WiFi-Connect.exe --diag --out diag.txt
 ```
 
 **提交 issue 前请打码。** 日志会隐去密码，但**保留账号（手机号）和 IP**；诊断报告包含网卡 MAC 地址。
@@ -168,14 +171,14 @@ GET http://211.103.11.101:801/eportal/?c=Portal&a=login
 
 ## 开发
 
-需要 .NET 10 SDK。
+需要 .NET SDK（8 或更新版本）和 [.NET Framework 4.8 Developer Pack](https://dotnet.microsoft.com/download/dotnet-framework/net48)，或者直接用装了 .NET 桌面开发组件的 Visual Studio。程序本身面向 .NET Framework 4.8，所以用户不用安装运行环境。
 
 ```powershell
 # 属性测试与性能基准（13 组，6000+ 用例）
 dotnet run --project tests\CczuWifiConnect.Tests -c Release
 
-# 发布单文件程序
-dotnet publish src\CczuWifiConnect\CczuWifiConnect.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o dist
+# 编译程序，生成 src\CczuWifiConnect\bin\Release\net48\CCZU一键联网.exe
+dotnet build src\CczuWifiConnect\CczuWifiConnect.csproj -c Release
 ```
 
 | 目录 | 内容 |

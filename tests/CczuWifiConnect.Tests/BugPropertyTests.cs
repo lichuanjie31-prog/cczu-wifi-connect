@@ -1,7 +1,7 @@
 using System.IO;
 using System.Net;
 using System.Text;
-using System.Text.Json;
+using System.Web.Script.Serialization;
 using System.Xml.Linq;
 using CczuWifiConnect.Core;
 
@@ -136,9 +136,9 @@ public static class BugPropertyTests
         }, cfg =>
         {
             cfg.Normalize();
-            var snap1 = JsonSerializer.Serialize(cfg);
+            var snap1 = cfg.ToJson();
             cfg.Normalize();
-            var snap2 = JsonSerializer.Serialize(cfg);
+            var snap2 = cfg.ToJson();
             var validUri = Uri.TryCreate($"http://{cfg.PortalHost}:{cfg.PortalApiPort}/eportal/", UriKind.Absolute, out _);
             var ok = snap1 == snap2
                 && validUri
@@ -178,7 +178,7 @@ public static class BugPropertyTests
             var code = new[] { "0", "1", "2", "3", "4" }[rng.Next(5)];
             var msg = msgs[rng.Next(msgs.Length)];
             var wrapMode = rng.Next(3);
-            var json = JsonSerializer.Serialize(new { result = res, ret_code = code, msg });
+            var json = new JavaScriptSerializer().Serialize(new { result = res, ret_code = code, msg });
             var wire = wrapMode switch { 0 => $"dr{rng.Next(1000, 9999)}({json});", 1 => json, _ => $"cb({json}) /* trailing */" };
             return (Wire: wire, Res: res, Code: code, Msg: msg);
         }, x =>
@@ -211,7 +211,7 @@ public static class BugPropertyTests
             var updated = PortalProtocol.ApplyRedirectParams(initial, x.Url);
             var ipValid = IPAddress.TryParse(updated.UserIp, out var ip) && NetworkNative.IsUsableCampusIpv4(ip);
             var ipKept = !x.UseBadIp ? updated.UserIp == x.QIp : updated.UserIp == initial.UserIp;
-            var macValid = updated.UserMac.Length == 12 && updated.UserMac.All(char.IsAsciiHexDigit);
+            var macValid = updated.UserMac.Length == 12 && updated.UserMac.All(Compat.IsAsciiHexDigit);
             return (ipValid && ipKept && macValid) ? (true, null) : (false, $"ip={updated.UserIp} mac={updated.UserMac}");
         });
 
@@ -241,29 +241,29 @@ public static class BugPropertyTests
                 1 => $"HTTP/1.1 {status} OK\r\nTransfer-Encoding: chunked\r\nLocation: http://211.103.11.101:1028/a79.htm\r\n\r\n",
                 _ => $"HTTP/1.1 {status} OK\r\nConnection: close\r\n\r\n"
             };
-            ms.Write(Encoding.ASCII.GetBytes(hdr));
+            Put(ms, Encoding.ASCII.GetBytes(hdr));
             if (mode == 1)
             {
                 var pos = 0;
                 while (pos < body.Length)
                 {
                     var chunk = Math.Min(rng.Next(1, 97), body.Length - pos);
-                    ms.Write(Encoding.ASCII.GetBytes($"{chunk:x};ext=1\r\n"));
+                    Put(ms, Encoding.ASCII.GetBytes($"{chunk:x};ext=1\r\n"));
                     ms.Write(body, pos, chunk);
-                    ms.Write("\r\n"u8);
+                    Put(ms, Encoding.ASCII.GetBytes("\r\n"));
                     pos += chunk;
                 }
-                ms.Write("0\r\n\r\n"u8);
+                Put(ms, Encoding.ASCII.GetBytes("0\r\n\r\n"));
             }
             else
             {
-                ms.Write(body);
+                Put(ms, body);
             }
             return (Wire: ms.ToArray(), ExpectedBody: body, ExpectedStatus: status, Mode: mode);
         }, x =>
         {
             var resp = PortalProtocol.ParseHttpResponse(x.Wire);
-            var ok = resp.StatusCode == x.ExpectedStatus && resp.Body.AsSpan().SequenceEqual(x.ExpectedBody);
+            var ok = resp.StatusCode == x.ExpectedStatus && resp.Body.SequenceEqual(x.ExpectedBody);
             return ok ? (true, null) : (false, $"mode={x.Mode} status={resp.StatusCode}/{x.ExpectedStatus} len={resp.Body.Length}/{x.ExpectedBody.Length}");
         });
 
@@ -281,7 +281,7 @@ public static class BugPropertyTests
             XNamespace ns = "http://www.microsoft.com/networking/WLAN/profile/v1";
             var name = doc.Root?.Element(ns + "name")?.Value;
             var hex = doc.Root?.Element(ns + "SSIDConfig")?.Element(ns + "SSID")?.Element(ns + "hex")?.Value ?? "";
-            var decoded = Encoding.UTF8.GetString(Convert.FromHexString(hex));
+            var decoded = Encoding.UTF8.GetString(Enumerable.Range(0, hex.Length / 2).Select(i => Convert.ToByte(hex.Substring(i * 2, 2), 16)).ToArray());
             return (name == ssid && decoded == ssid) ? (true, null) : (false, $"ssid='{ssid}' name='{name}' decoded='{decoded}'");
         });
 
@@ -312,7 +312,7 @@ public static class BugPropertyTests
                     ctx.Response.StatusCode = 200;
                     ctx.Response.ContentType = "text/javascript";
                     ctx.Response.ContentLength64 = bytes.Length;
-                    await ctx.Response.OutputStream.WriteAsync(bytes);
+                    await ctx.Response.OutputStream.WriteAsync(bytes, 0, bytes.Length);
                     ctx.Response.Close();
                 }
             });
@@ -338,6 +338,8 @@ public static class BugPropertyTests
             return (okOut && outMsg.Contains("注销成功")) ? (true, null) : (false, $"logout failed: {outMsg}");
         });
     }
+
+    private static void Put(Stream s, byte[] data) => s.Write(data, 0, data.Length);
 
     private static string RandomFrom(Random rng, char[] pool, int len)
         => new(Enumerable.Range(0, len).Select(_ => pool[rng.Next(pool.Length)]).ToArray());

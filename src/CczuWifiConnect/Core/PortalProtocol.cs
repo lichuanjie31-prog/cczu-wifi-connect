@@ -1,11 +1,10 @@
-using System.Buffers;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using System.Text.Json;
+using System.Web.Script.Serialization;
 
 namespace CczuWifiConnect.Core;
 
@@ -46,7 +45,7 @@ public static class PortalProtocol
             {
                 ct.ThrowIfCancellationRequested();
                 var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                var path = "/eportal/?" + BuildQuery(("c", "Portal"), ("a", "login"), ("callback", $"dr{now + Random.Shared.Next(500, 10500)}"),
+                var path = "/eportal/?" + BuildQuery(("c", "Portal"), ("a", "login"), ("callback", $"dr{now + Compat.NextRandom(500, 10500)}"),
                     ("login_method", "1"), ("user_account", acc), ("user_password", pass), ("wlan_user_ip", ip), ("wlan_user_ipv6", ""),
                     ("wlan_user_mac", SanitizeMac(p.UserMac)), ("wlan_ac_ip", p.AcIp), ("wlan_ac_name", p.AcName),
                     ("jsVersion", "3.0"), ("v", now.ToString()), ("_", now.ToString()));
@@ -79,7 +78,7 @@ public static class PortalProtocol
     {
         var acc = cfg.Username.Trim() is { Length: > 0 } u ? $",b,{u}" : "drcom";
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var path = "/eportal/?" + BuildQuery(("c", "Portal"), ("a", "logout"), ("callback", $"dr{now + Random.Shared.Next(500, 9999)}"),
+        var path = "/eportal/?" + BuildQuery(("c", "Portal"), ("a", "logout"), ("callback", $"dr{now + Compat.NextRandom(500, 9999)}"),
             ("login_method", "1"), ("user_account", acc), ("user_password", "123"), ("ac_logout", "0"),
             ("wlan_user_ip", localIp), ("wlan_user_ipv6", ""), ("wlan_vlan_id", "0"), ("wlan_user_mac", "000000000000"),
             ("wlan_ac_ip", ""), ("wlan_ac_name", cfg.DefaultAcName), ("jsVersion", "3.0"), ("v", now.ToString()), ("_", now.ToString()));
@@ -137,39 +136,69 @@ public static class PortalProtocol
         cts.CancelAfter(timeoutMs);
 
         var targetIp = IPAddress.TryParse(host, out var parsed) && parsed.AddressFamily == AddressFamily.InterNetwork
-            ? parsed : (await Dns.GetHostAddressesAsync(host, AddressFamily.InterNetwork, cts.Token)).FirstOrDefault()
+            ? parsed : (await ResolveAsync(host, cts.Token)).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)
                        ?? throw new SocketException((int)SocketError.HostNotFound);
 
         using var sock = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         if (IPAddress.TryParse(sourceIp, out var local) && local.AddressFamily == AddressFamily.InterNetwork)
             sock.Bind(new IPEndPoint(local, 0));
-        await sock.ConnectAsync(new IPEndPoint(targetIp, port), cts.Token);
-
-        var hostHdr = port == 80 ? host : $"{host}:{port}";
-        var refHdr = string.IsNullOrEmpty(referer) ? "" : $"Referer: {referer}\r\n";
-        await sock.SendAsync(Encoding.ASCII.GetBytes($"GET {path} HTTP/1.1\r\nHost: {hostHdr}\r\n{refHdr}User-Agent: Mozilla/5.0\r\nAccept: */*\r\nConnection: close\r\n\r\n"), SocketFlags.None, cts.Token);
-
-        var buf = ArrayPool<byte>.Shared.Rent(8192);
+        using var abort = cts.Token.Register(sock.Close);
         using var ms = new MemoryStream(1024);
         try
         {
-            while (ms.Length <= 262_144)
-            {
-                var n = await sock.ReceiveAsync(buf.AsMemory(), SocketFlags.None, cts.Token);
-                if (n == 0) break;
-                ms.Write(buf, 0, n);
-            }
+        await Task.Factory.FromAsync(sock.BeginConnect, sock.EndConnect, (EndPoint)new IPEndPoint(targetIp, port), null);
+
+        var hostHdr = port == 80 ? host : $"{host}:{port}";
+        var refHdr = string.IsNullOrEmpty(referer) ? "" : $"Referer: {referer}\r\n";
+        var request = Encoding.ASCII.GetBytes($"GET {path} HTTP/1.1\r\nHost: {hostHdr}\r\n{refHdr}User-Agent: Mozilla/5.0\r\nAccept: */*\r\nConnection: close\r\n\r\n");
+        await Task.Factory.FromAsync(sock.BeginSend(request, 0, request.Length, SocketFlags.None, null, null), sock.EndSend);
+
+        var buf = new byte[8192];
+        while (ms.Length <= 262_144)
+        {
+            var n = await Task.Factory.FromAsync(sock.BeginReceive(buf, 0, buf.Length, SocketFlags.None, null, null), sock.EndReceive);
+            if (n == 0) break;
+            ms.Write(buf, 0, n);
         }
-        finally { ArrayPool<byte>.Shared.Return(buf); }
-        return ParseHttpResponse(ms.GetBuffer().AsSpan(0, (int)ms.Length));
+        }
+        catch (Exception) when (cts.IsCancellationRequested)
+        {
+            ct.ThrowIfCancellationRequested();
+            throw new TimeoutException($"连接超时（{timeoutMs} 毫秒）");
+        }
+        cts.Token.ThrowIfCancellationRequested();
+        return ParseHttpResponse(ms.ToArray());
     }
 
-    internal static RawHttpResponse ParseHttpResponse(ReadOnlySpan<byte> raw)
+    private static async Task<IPAddress[]> ResolveAsync(string host, CancellationToken ct)
     {
-        var sep = raw.IndexOf("\r\n\r\n"u8);
-        if (sep < 0) return new(0, null, null, raw.ToArray());
-        var lines = Encoding.ASCII.GetString(raw[..sep]).Split("\r\n");
-        var status = lines.Length > 0 && lines[0].Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, var sc, ..] && int.TryParse(sc, out var st) ? st : 0;
+        var lookup = Dns.GetHostAddressesAsync(host);
+        if (await Task.WhenAny(lookup, Task.Delay(Timeout.Infinite, ct)) != lookup) throw new OperationCanceledException(ct);
+        return await lookup;
+    }
+
+    private static int IndexOfCrlf(byte[] data, int start)
+    {
+        for (var i = start; i + 1 < data.Length; i++)
+            if (data[i] == '\r' && data[i + 1] == '\n') return i;
+        return -1;
+    }
+
+    private static byte[] Slice(byte[] data, int start, int length)
+    {
+        var part = new byte[length];
+        Array.Copy(data, start, part, 0, length);
+        return part;
+    }
+
+    internal static RawHttpResponse ParseHttpResponse(byte[] raw)
+    {
+        var sep = IndexOfCrlf(raw, 0);
+        while (sep >= 0 && IndexOfCrlf(raw, sep + 2) != sep + 2) sep = IndexOfCrlf(raw, sep + 2);
+        if (sep < 0) return new(0, null, null, raw);
+        var lines = Encoding.ASCII.GetString(raw, 0, sep).Split(new[] { "\r\n" }, StringSplitOptions.None);
+        var first = lines[0].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        var status = first.Length >= 2 && int.TryParse(first[1], out var st) ? st : 0;
         string? loc = null, cs = null;
         var chunked = false;
         var contentLen = -1;
@@ -178,43 +207,45 @@ public static class PortalProtocol
         {
             var c = lines[i].IndexOf(':');
             if (c <= 0) continue;
-            var k = lines[i].AsSpan(0, c).Trim();
-            var v = lines[i].AsSpan(c + 1).Trim();
-            if (k.Equals("Location", StringComparison.OrdinalIgnoreCase)) loc = v.ToString();
+            var k = lines[i].Substring(0, c).Trim();
+            var v = lines[i].Substring(c + 1).Trim();
+            if (k.Equals("Location", StringComparison.OrdinalIgnoreCase)) loc = v;
             else if (k.Equals("Transfer-Encoding", StringComparison.OrdinalIgnoreCase) && v.Contains("chunked", StringComparison.OrdinalIgnoreCase)) chunked = true;
             else if (k.Equals("Content-Length", StringComparison.OrdinalIgnoreCase)) int.TryParse(v, out contentLen);
             else if (k.Equals("Content-Type", StringComparison.OrdinalIgnoreCase) && v.IndexOf("charset=", StringComparison.OrdinalIgnoreCase) is >= 0 and var ci)
             {
-                var sub = v[(ci + 8)..];
-                cs = (sub.IndexOf(';') is >= 0 and var si ? sub[..si] : sub).Trim().Trim('"').ToString();
+                var sub = v.Substring(ci + 8);
+                var si = sub.IndexOf(';');
+                cs = (si >= 0 ? sub.Substring(0, si) : sub).Trim().Trim('"');
             }
         }
 
-        var bodySpan = raw[(sep + 4)..];
-        var body = chunked ? DecodeChunked(bodySpan)
-            : (contentLen >= 0 && contentLen <= bodySpan.Length ? bodySpan[..contentLen] : bodySpan).ToArray();
+        var bodyStart = sep + 4;
+        var available = raw.Length - bodyStart;
+        var body = chunked ? DecodeChunked(Slice(raw, bodyStart, available))
+            : Slice(raw, bodyStart, contentLen >= 0 && contentLen <= available ? contentLen : available);
         return new(status, loc, cs, body);
     }
 
-    internal static byte[] DecodeChunked(ReadOnlySpan<byte> src)
+    internal static byte[] DecodeChunked(byte[] src)
     {
         using var ms = new MemoryStream(src.Length);
         var pos = 0;
-        while (pos < src.Length && src[pos..].IndexOf("\r\n"u8) is >= 0 and var crlf)
+        while (pos < src.Length && IndexOfCrlf(src, pos) is >= 0 and var crlf)
         {
-            var szLine = Encoding.ASCII.GetString(src.Slice(pos, crlf)).Split(';')[0].Trim();
+            var szLine = Encoding.ASCII.GetString(src, pos, crlf - pos).Split(';')[0].Trim();
             if (!int.TryParse(szLine, NumberStyles.HexNumber, null, out var len) || len <= 0) break;
-            pos += crlf + 2;
+            pos = crlf + 2;
             var take = Math.Min(len, src.Length - pos);
-            ms.Write(src.Slice(pos, take));
+            ms.Write(src, pos, take);
             pos += take + (pos + take + 2 <= src.Length && src[pos + take] == '\r' && src[pos + take + 1] == '\n' ? 2 : 0);
         }
         return ms.ToArray();
     }
 
-    internal static string DecodePortalBytes(ReadOnlySpan<byte> bytes, string? charset)
+    internal static string DecodePortalBytes(byte[] bytes, string? charset)
     {
-        if (bytes.IsEmpty) return "";
+        if (bytes.Length == 0) return "";
         if (!string.IsNullOrWhiteSpace(charset))
             try { return Encoding.GetEncoding(charset.Trim().Trim('"')).GetString(bytes); } catch { }
         try
@@ -236,11 +267,11 @@ public static class PortalProtocol
 
     internal static (string Result, string RetCode, string Message)? ParsePortalJsonp(string text)
     {
-        var s = (text ?? "").AsSpan().Trim();
+        var s = (text ?? "").Trim();
         var (start, end) = (s.IndexOf('{'), s.LastIndexOf('}'));
         if (start < 0 || end <= start) return null;
-        var obj = s[start..(end + 1)];
-        // Zero-allocation fast-path scan for flat Dr.COM JSON objects (falls back to JsonDocument only if escaped quotes/unicode).
+        var obj = s.Substring(start, end - start + 1);
+        // Fast-path scan for flat Dr.COM JSON objects (falls back to a full parser only if escaped quotes/unicode).
         if (obj.IndexOf('\\') < 0)
         {
             var res = ScanFlatJsonProp(obj, "result");
@@ -253,9 +284,7 @@ public static class PortalProtocol
         }
         try
         {
-            using var doc = JsonDocument.Parse(obj.ToString());
-            if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
-            var r = doc.RootElement;
+            if (new JavaScriptSerializer().DeserializeObject(obj) is not IDictionary<string, object> r) return null;
             var msg = ReadProp(r, "msg");
             if (msg.Length == 0) msg = ReadProp(r, "ret_msg");
             if (msg.Length == 0) msg = ReadProp(r, "message");
@@ -264,44 +293,44 @@ public static class PortalProtocol
         catch { return null; }
     }
 
-    private static string ScanFlatJsonProp(ReadOnlySpan<char> json, ReadOnlySpan<char> key)
+    private static string ScanFlatJsonProp(string json, string key)
     {
         for (var pos = 0; pos < json.Length;)
         {
-            var q1 = json[pos..].IndexOf('"');
+            var q1 = json.IndexOf('"', pos);
             if (q1 < 0) return "";
-            pos += q1 + 1;
-            var q2 = json[pos..].IndexOf('"');
+            pos = q1 + 1;
+            var q2 = json.IndexOf('"', pos);
             if (q2 < 0) return "";
-            var name = json.Slice(pos, q2);
-            pos += q2 + 1;
+            var name = json.Substring(pos, q2 - pos);
+            pos = q2 + 1;
             while (pos < json.Length && json[pos] <= ' ') pos++;
             if (pos >= json.Length || json[pos++] != ':') continue;
             while (pos < json.Length && json[pos] <= ' ') pos++;
             if (pos >= json.Length) return "";
 
-            ReadOnlySpan<char> val;
+            string val;
             if (json[pos] == '"')
             {
-                var ve = json[++pos..].IndexOf('"');
+                var ve = json.IndexOf('"', ++pos);
                 if (ve < 0) return "";
-                val = json.Slice(pos, ve); pos += ve + 1;
+                val = json.Substring(pos, ve - pos); pos = ve + 1;
             }
             else
             {
                 var vs = pos;
                 while (pos < json.Length && json[pos] is not (',' or '}' or ' ' or '\r' or '\n' or '\t')) pos++;
-                val = json[vs..pos];
-                if (val.Equals("null", StringComparison.Ordinal)) val = default;
+                val = json.Substring(vs, pos - vs);
+                if (val == "null") val = "";
             }
-            if (name.Equals(key, StringComparison.Ordinal)) return val.ToString();
+            if (name == key) return val;
         }
         return "";
     }
 
     internal static string TryDecodeBase64Error(string msg)
     {
-        if (string.IsNullOrWhiteSpace(msg) || msg.Length < 8 || msg.Length % 4 != 0 || msg.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('+' or '/' or '=')))
+        if (string.IsNullOrWhiteSpace(msg) || msg.Length < 8 || msg.Length % 4 != 0 || msg.Any(c => !Compat.IsAsciiLetterOrDigit(c) && c is not ('+' or '/' or '=')))
             return msg;
         try
         {
@@ -351,18 +380,18 @@ public static class PortalProtocol
             return cur;
 
         string ip = cur.UserIp, mac = cur.UserMac, acIp = cur.AcIp, acName = cur.AcName;
-        var q = uri.Query.AsSpan().TrimStart('?');
-        while (!q.IsEmpty)
+        var q = uri.Query.TrimStart('?');
+        while (q.Length > 0)
         {
             var amp = q.IndexOf('&');
             var seg = amp >= 0 ? q[..amp] : q;
-            q = amp >= 0 ? q[(amp + 1)..] : default;
+            q = amp >= 0 ? q[(amp + 1)..] : "";
             var eq = seg.IndexOf('=');
             if (eq <= 0) continue;
             var k = seg[..eq];
             var rawVal = seg[(eq + 1)..].Trim();
-            if (rawVal.IsEmpty) continue;
-            var v = rawVal.IndexOf('%') >= 0 ? Uri.UnescapeDataString(rawVal.ToString()) : rawVal.ToString();
+            if (rawVal.Length == 0) continue;
+            var v = rawVal.IndexOf('%') >= 0 ? Uri.UnescapeDataString(rawVal) : rawVal;
 
             if (k.Equals("wlanuserip", StringComparison.OrdinalIgnoreCase) || k.Equals("userip", StringComparison.OrdinalIgnoreCase) || k.Equals("ip", StringComparison.OrdinalIgnoreCase) || k.Equals("user-ip", StringComparison.OrdinalIgnoreCase))
             {
@@ -381,33 +410,36 @@ public static class PortalProtocol
     internal static string SanitizeMac(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return "000000000000";
-        Span<char> hex = stackalloc char[12];
+        var hex = new char[12];
         var idx = 0;
         foreach (var c in raw)
         {
             if (c is ':' or '-' or ' ') continue;
-            if (!char.IsAsciiHexDigit(c) || idx >= 12) return "000000000000";
+            if (!Compat.IsAsciiHexDigit(c) || idx >= 12) return "000000000000";
             hex[idx++] = char.ToLowerInvariant(c);
         }
         return idx == 12 ? new string(hex) : "000000000000";
     }
 
     internal static string BuildQuery(params (string K, string V)[] pairs)
-        => string.Join('&', pairs.Select(p => $"{Uri.EscapeDataString(p.K)}={Uri.EscapeDataString(p.V ?? "")}"));
+        => string.Join("&", pairs.Select(p => $"{Uri.EscapeDataString(p.K)}={Uri.EscapeDataString(p.V ?? "")}"));
 
     private static async Task<bool> IsFakeIpDnsAsync(string host, CancellationToken ct)
     {
-        try { using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct); cts.CancelAfter(300); return (await Dns.GetHostAddressesAsync(host, cts.Token)).Any(NetworkNative.IsFakeIp); }
+        try { using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct); cts.CancelAfter(300); return (await ResolveAsync(host, cts.Token)).Any(NetworkNative.IsFakeIp); }
         catch { return false; }
     }
 
-    private static string ReadProp(JsonElement o, string k) => !o.TryGetProperty(k, out var p) ? ""
-        : p.ValueKind == JsonValueKind.String ? p.GetString() ?? ""
-        : p.ValueKind == JsonValueKind.Number ? p.GetRawText()
-        : p.ValueKind == JsonValueKind.True ? "true"
-        : p.ValueKind == JsonValueKind.False ? "false" : "";
+    private static string ReadProp(IDictionary<string, object> o, string k) => !o.TryGetValue(k, out var p) ? ""
+        : p switch
+        {
+            string text => text,
+            bool flag => flag ? "true" : "false",
+            int or long or decimal or double => Convert.ToString(p, CultureInfo.InvariantCulture) ?? "",
+            _ => ""
+        };
 
     private static bool IsCjk(char c) => c is >= '\u4E00' and <= '\u9FFF';
-    private static bool IsValidErrorChar(char c) => IsCjk(c) || char.IsAsciiLetterOrDigit(c) || c is ' ' or '.' or '_' or '-' or ':' or '!' or ',' or '(' or ')' or '，' or '。' or '！' or '：' or '（' or '）';
+    private static bool IsValidErrorChar(char c) => IsCjk(c) || Compat.IsAsciiLetterOrDigit(c) || c is ' ' or '.' or '_' or '-' or ':' or '!' or ',' or '(' or ')' or '，' or '。' or '！' or '：' or '（' or '）';
     private static string TrimLine(string s, int max) { var t = s.Replace('\r', ' ').Replace('\n', ' ').Trim(); return t.Length <= max ? t : t[..max] + "..."; }
 }

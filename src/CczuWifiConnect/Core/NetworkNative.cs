@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.IO;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -10,13 +9,12 @@ namespace CczuWifiConnect.Core;
 
 public sealed record WlanIpInfo(string IpAddress, string AdapterName, string MacAddress, List<string> FallbackIps, List<string> VirtualAdapters, string RawWlanIps = "");
 
-public static partial class NetworkNative
+public static class NetworkNative
 {
     private const uint AfInet = 2, GaaFlags = 0x008E, ErrOverflow = 111;
     private const uint IfEth = 6, IfLoop = 24, IfWifi = 71, IfTunnel = 131;
 
-    [GeneratedRegex(@"wintun|meta|clash|mihomo|\btun\b|tunnel|tap-?win|\btap\b|wireguard|sing-?box|vmware|virtualbox|hyper-?v|vethernet|docker|vpn|softether|openvpn|zerotier|tailscale|netch|wi-?fi direct virtual", RegexOptions.IgnoreCase)]
-    private static partial Regex VirtualNicRe();
+    private static readonly Regex VirtualNicRe = new(@"wintun|meta|clash|mihomo|\btun\b|tunnel|tap-?win|\btap\b|wireguard|sing-?box|vmware|virtualbox|hyper-?v|vethernet|docker|vpn|softether|openvpn|zerotier|tailscale|netch|wi-?fi direct virtual", RegexOptions.IgnoreCase);
 
     [DllImport("iphlpapi.dll")]
     private static extern unsafe uint GetAdaptersAddresses(uint family, uint flags, IntPtr reserved, byte* buffer, ref uint size);
@@ -71,20 +69,18 @@ public static partial class NetworkNative
         => IsUsableCampusIpv4(ip) && ip.GetAddressBytes() is [10, ..] or [172, >= 16 and <= 31, ..] or [192, 168, ..] or [100, >= 64 and <= 127, ..];
 
     internal static bool ShouldSkipAsVirtual(bool isExactWlan, uint ifType, string name, string desc)
-        => !isExactWlan && (ifType == IfTunnel || VirtualNicRe().IsMatch($"{name} {desc}"));
+        => !isExactWlan && (ifType == IfTunnel || VirtualNicRe.IsMatch($"{name} {desc}"));
 
     public static unsafe WlanIpInfo InspectNetwork(Guid wlanGuid)
     {
         uint size = 16384;
-        var buf = ArrayPool<byte>.Shared.Rent((int)size);
-        try
+        var buf = new byte[size];
         {
             uint rc;
             fixed (byte* p0 = buf) rc = GetAdaptersAddresses(AfInet, GaaFlags, IntPtr.Zero, p0, ref size);
             if (rc == ErrOverflow)
             {
-                ArrayPool<byte>.Shared.Return(buf);
-                buf = ArrayPool<byte>.Shared.Rent((int)size);
+                buf = new byte[size];
                 fixed (byte* p1 = buf) rc = GetAdaptersAddresses(AfInet, GaaFlags, IntPtr.Zero, p1, ref size);
             }
             if (rc != 0) return new("", "", "", [], []);
@@ -132,7 +128,6 @@ public static partial class NetworkNative
             var top = candidates.FirstOrDefault();
             return new(top.Ip ?? "", top.Name ?? "", top.Mac ?? "", candidates.Select(c => c.Ip).Distinct().ToList(), virtuals, string.Join(", ", rawWlan));
         }
-        finally { ArrayPool<byte>.Shared.Return(buf); }
     }
 
     public static async Task<WlanIpInfo> WaitForWlanIpAsync(Guid wlanGuid, Action<string>? onProgress, CancellationToken ct, int maxSec = 8)
@@ -146,8 +141,8 @@ public static partial class NetworkNative
         NetworkChange.NetworkAddressChanged += handler;
         try
         {
-            var start = Environment.TickCount64;
-            while (Environment.TickCount64 - start < maxSec * 1000L)
+            var start = Compat.TickMs;
+            while (Compat.TickMs - start < maxSec * 1000L)
             {
                 ct.ThrowIfCancellationRequested();
                 await signal.WaitAsync(150, ct);
@@ -167,7 +162,7 @@ public static partial class NetworkNative
         path = ""; error = "";
         try
         {
-            var exe = Environment.ProcessPath;
+            var exe = System.Reflection.Assembly.GetEntryAssembly()?.Location;
             if (string.IsNullOrWhiteSpace(exe)) { error = "无法定位程序路径"; return false; }
             var shellType = Type.GetTypeFromProgID("WScript.Shell");
             if (shellType is null) { error = "系统不支持快捷方式组件"; return false; }

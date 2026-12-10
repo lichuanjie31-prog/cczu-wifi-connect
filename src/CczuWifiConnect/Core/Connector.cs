@@ -21,7 +21,9 @@ public sealed class Connector
         {
             var init = WlanNative.GetCurrentStatus();
             var needSwitch = !init.IsConnected || !init.CurrentSsid.Equals(cfg.Ssid, StringComparison.OrdinalIgnoreCase);
-            var prevIp = needSwitch && init.HasAdapter ? NetworkNative.GetFastWlanIp(init.InterfaceGuid) : "";
+            // 只有正连着别的 Wi-Fi 时，网卡上的 IP 才可能是“别的网络的旧 IP”。
+            // 断开后重连 CCZU-CMCC，学校常常分回同一个 IP，不能把它当旧 IP 空等。
+            var prevIp = needSwitch && init.IsConnected && init.HasAdapter ? NetworkNative.GetFastWlanIp(init.InterfaceGuid) : "";
 
             Emit(ConnectionPhase.ConnectingWifi, 1, needSwitch ? $"正在连接 {cfg.Ssid}..." : $"已连上 {cfg.Ssid}",
                 needSwitch ? "正在自动切换到校园网 Wi-Fi..." : "正在读取本机校园网 IP...",
@@ -38,8 +40,9 @@ public sealed class Connector
 
             if (needSwitch && prevIp.Length > 0 && ipInfo.IpAddress == prevIp)
             {
-                var end = Environment.TickCount64 + 3500;
-                while (Environment.TickCount64 < end)
+                // 最多等 1 秒；万一仍是旧 IP，认证会失败，后备流程会重新读取网卡 IP 再试
+                var end = Compat.TickMs + 1000;
+                while (Compat.TickMs < end)
                 {
                     ct.ThrowIfCancellationRequested();
                     await Task.Delay(100, ct);
