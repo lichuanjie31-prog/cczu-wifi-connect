@@ -1,0 +1,15 @@
+# 编译产物
+bin/
+obj/
+dist/
+release/
+.vs/
+*.user
+
+# 本机数据：含账号、密码、IP
+config.json
+*.log
+diag*.txt
+
+# 本地备份
+backup-ui-original/
