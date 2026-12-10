@@ -13,3 +13,4 @@ diag*.txt
 
 # 本地备份
 backup-ui-original/
+.archify/

@@ -1,0 +1,52 @@
+<svg viewBox="0 0 880 656" width="880" height="656" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="principle-title principle-desc"><title id="principle-title">一键联网原理</title><desc id="principle-desc">程序依次连接热点、获取 IP、向认证网关发送一条 HTTP 请求，网关放行该 IP。</desc><defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker></defs><rect width="100%" height="100%" fill="#f5f5f5"/><line x1="128" y1="72" x2="128" y2="460" stroke="#2d3142" stroke-opacity="0.2" stroke-dasharray="3,3"/>
+<line x1="344" y1="72" x2="344" y2="460" stroke="#2d3142" stroke-opacity="0.2" stroke-dasharray="3,3"/>
+<line x1="536" y1="72" x2="536" y2="460" stroke="#2d3142" stroke-opacity="0.2" stroke-dasharray="3,3"/>
+<line x1="752" y1="72" x2="752" y2="460" stroke="#2d3142" stroke-opacity="0.2" stroke-dasharray="3,3"/>
+<rect x="48" y="16" width="160" height="56" rx="6" fill="#f5f5f5" stroke="none"/>
+<rect x="48" y="16" width="160" height="56" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="128" y="40" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">本程序</text>
+<text x="128" y="59" fill="#5a6580" font-size="11" font-weight="400" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">你的电脑</text>
+<rect x="264" y="16" width="160" height="56" rx="6" fill="#f5f5f5" stroke="none"/>
+<rect x="264" y="16" width="160" height="56" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="344" y="40" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">CCZU-CMCC 热点</text>
+<text x="344" y="59" fill="#5a6580" font-size="11" font-weight="400" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">开放网络，无密码</text>
+<rect x="456" y="16" width="160" height="56" rx="6" fill="#f5f5f5" stroke="none"/>
+<rect x="456" y="16" width="160" height="56" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="536" y="40" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">DHCP 服务</text>
+<text x="536" y="59" fill="#5a6580" font-size="11" font-weight="400" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">分配 IP</text>
+<rect x="672" y="16" width="160" height="56" rx="6" fill="#f5f5f5" stroke="none"/>
+<rect x="672" y="16" width="160" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520"/>
+<text x="752" y="40" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">认证网关</text>
+<text x="752" y="59" fill="#5a6580" font-size="11" font-weight="400" text-anchor="middle" font-family="'Geist Mono', ui-monospace, Consolas, monospace">211.103.11.101:801</text>
+<line x1="128" y1="112" x2="340" y2="112" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="236" y="104" fill="#2d3142" font-size="12" font-weight="500" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">① 连接热点</text>
+<line x1="344" y1="144" x2="132" y2="144" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<text x="236" y="136" fill="#2d3142" font-size="12" font-weight="500" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">关联成功</text>
+<line x1="128" y1="188" x2="532" y2="188" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="332" y="180" fill="#2d3142" font-size="12" font-weight="500" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">② 请求地址</text>
+<line x1="536" y1="220" x2="132" y2="220" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<text x="332" y="212" fill="#2d3142" font-size="12" font-weight="500" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">分到本机 IP</text>
+<rect x="48" y="248" width="784" height="32" rx="6" fill="#ffffff" stroke="#4f5d75"/>
+<text x="440" y="269" fill="#4f5d75" font-size="12" font-weight="600" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">此时已经有 IP，但还没认证：网关拦着外网，只放行认证页面</text>
+<line x1="128" y1="328" x2="748" y2="328" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+<rect x="290" y="304" width="300" height="18" rx="2" fill="#f5f5f5" stroke="none"/>
+<text x="440" y="318" fill="#bf4520" font-size="12" font-weight="600" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">③ 一条 HTTP GET：账号 + 验证码 + 本机 IP</text>
+<line x1="752" y1="372" x2="132" y2="372" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow-accent)"/>
+<rect x="340" y="348" width="200" height="18" rx="2" fill="#f5f5f5" stroke="none"/>
+<text x="440" y="362" fill="#bf4520" font-size="12" font-weight="600" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">返回 result:1（认证成功）</text>
+<rect x="48" y="404" width="784" height="32" rx="6" fill="#ffffff" stroke="#bf4520"/>
+<text x="440" y="425" fill="#bf4520" font-size="12" font-weight="600" text-anchor="middle" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">网关记住这个 IP 并放行：现在可以上网</text>
+<text x="48" y="500" fill="#2d3142" font-size="12" font-weight="600" text-anchor="start" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">时间花在哪里（作者 19 次实测日志，各阶段中位数）</text>
+<rect x="48.0" y="516" width="639.6" height="20" rx="2" fill="#bfc0c0" stroke="none"/>
+<rect x="689.6" y="516" width="105.8" height="20" rx="2" fill="#4f5d75" stroke="none"/>
+<rect x="797.4" y="516" width="32.6" height="20" rx="2" fill="#bf4520" stroke="none"/>
+<rect x="48" y="552" width="12" height="12" rx="2" fill="#bfc0c0" stroke="none"/>
+<text x="68" y="563" fill="#2d3142" font-size="12" font-weight="400" text-anchor="start" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">① 连 Wi-Fi 1.58 秒</text>
+<rect x="240" y="552" width="12" height="12" rx="2" fill="#4f5d75" stroke="none"/>
+<text x="260" y="563" fill="#2d3142" font-size="12" font-weight="400" text-anchor="start" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">② 拿 IP 及准备 0.27 秒</text>
+<rect x="432" y="552" width="12" height="12" rx="2" fill="#bf4520" stroke="none"/>
+<text x="452" y="563" fill="#2d3142" font-size="12" font-weight="400" text-anchor="start" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">③ 认证 0.09 秒</text>
+<text x="832" y="563" fill="#2d3142" font-size="12" font-weight="600" text-anchor="end" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">整个过程中位数 1.8 秒</text>
+<line x1="48" y1="588" x2="832" y2="588" stroke="#2d3142" stroke-opacity="0.12"/>
+<text x="48" y="616" fill="#5a6580" font-size="12" font-weight="400" text-anchor="start" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">前两步由 Wi-Fi 硬件和学校网络决定，程序能做的是状态一变立刻进入下一步；</text>
+<text x="48" y="636" fill="#5a6580" font-size="12" font-weight="400" text-anchor="start" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">第三步原本要“等页面弹出、填表、点登录”，现在只剩一次网络往返。</text></svg>
