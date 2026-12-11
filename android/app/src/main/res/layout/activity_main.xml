@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:overScrollMode="never">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+
+            <ImageView
+                android:id="@+id/logo"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:importantForAccessibility="no"
+                android:padding="7dp"
+                android:src="@drawable/ic_wifi" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="0"
+                android:text="CCZU-CMCC 一键校园网"
+                android:textColor="@color/text"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/school"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="9dp"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="2dp"
+                android:text="常州大学"
+                android:textColor="#AAB8CE"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- 状态卡：呼吸光球 + 状态文字 -->
+        <LinearLayout
+            android:id="@+id/hero"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:minHeight="104dp"
+            android:paddingStart="12dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="14dp">
+
+            <cn.cczu.wificonnect.StatusOrb
+                android:id="@+id/orb"
+                android:layout_width="76dp"
+                android:layout_height="76dp"
+                android:importantForAccessibility="no" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/status_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:text="先连上 CCZU-CMCC"
+                    android:textColor="@color/text"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/status_detail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="在系统 Wi-Fi 里选中它，再回到这里"
+                    android:textColor="#A3B1C7"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <cn.cczu.wificonnect.StepTrack
+            android:id="@+id/steps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" />
+
+        <!-- 信息磁贴 -->
+        <LinearLayout
+            android:id="@+id/info_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical"
+            android:padding="5dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false">
+
+                <LinearLayout style="@style/Tile">
+
+                    <TextView
+                        style="@style/TileLabel"
+                        android:text="目标 Wi-Fi" />
+
+                    <TextView
+                        style="@style/TileValue"
+                        android:text="CCZU-CMCC" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/ip_tile"
+                    style="@style/Tile"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:focusable="true">
+
+                    <TextView
+                        android:id="@+id/ip_label"
+                        style="@style/TileLabel"
+                        android:text="本机 IP" />
+
+                    <TextView
+                        android:id="@+id/info_ip"
+                        style="@style/TileValue"
+                        android:fontFamily="monospace"
+                        android:text="--" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false">
+
+                <LinearLayout style="@style/Tile">
+
+                    <TextView
+                        style="@style/TileLabel"
+                        android:text="认证网关" />
+
+                    <TextView
+                        android:id="@+id/info_portal"
+                        style="@style/TileValue"
+                        android:fontFamily="monospace" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/Tile">
+
+                    <TextView
+                        style="@style/TileLabel"
+                        android:text="网络状态" />
+
+                    <TextView
+                        android:id="@+id/info_net"
+                        style="@style/TileValue"
+                        android:text="未检测"
+                        android:textColor="@color/idle" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/connect"
+            style="@style/Capsule"
+            android:layout_width="match_parent"
+            android:layout_marginTop="16dp"
+            android:text="连接校园网"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp">
+
+            <Button
+                android:id="@+id/logout"
+                style="@style/Capsule"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="按住注销" />
+
+            <Button
+                android:id="@+id/wifi_settings"
+                style="@style/Capsule"
+                android:layout_width="0dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="Wi-Fi 设置" />
+
+            <Button
+                android:id="@+id/settings_toggle"
+                style="@style/Capsule"
+                android:layout_width="0dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="设置 ▾" />
+        </LinearLayout>
+
+        <!-- 设置抽屉 -->
+        <LinearLayout
+            android:id="@+id/settings_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="连接配置（只保存在本机）"
+                android:textColor="#D5DEEC"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                style="@style/FieldLabel"
+                android:labelFor="@+id/username"
+                android:text="校园网账号" />
+
+            <EditText
+                android:id="@+id/username"
+                style="@style/Input"
+                android:autofillHints="username"
+                android:hint="手机号"
+                android:inputType="phone" />
+
+            <TextView
+                style="@style/FieldLabel"
+                android:labelFor="@+id/password"
+                android:text="密码 / 验证码" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+
+                <EditText
+                    android:id="@+id/password"
+                    style="@style/Input"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:autofillHints="password"
+                    android:hint="认证网页发到手机的验证码"
+                    android:inputType="textPassword" />
+
+                <Button
+                    android:id="@+id/show_password"
+                    style="@style/Capsule"
+                    android:layout_width="68dp"
+                    android:layout_height="46dp"
+                    android:layout_marginStart="8dp"
+                    android:text="显示"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/save"
+                style="@style/Capsule"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="16dp"
+                android:text="保存并连接"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="认证接口为 HTTP 明文。非学校或中国移动官方工具，仅供登录本人账号使用。"
+            android:textColor="#7B89A1"
+            android:textSize="11sp" />
+    </LinearLayout>
+</ScrollView>

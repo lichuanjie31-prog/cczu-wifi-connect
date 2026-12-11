@@ -1,11 +1,22 @@
 # CCZU-CMCC 一键校园网
 
-常州大学 `CCZU-CMCC` 校园网的 Windows 一键连接工具。
+常州大学 `CCZU-CMCC` 校园网的一键连接工具，支持 Windows 和安卓手机。
+
+## v2.2.0 更新
+
+- **开机自动连接**（Windows）：在「设置」里打开「开机自启动」开关，开机后在后台联网，连上即退出。默认关闭。
+- **推出安卓手机版**（测试版）：界面风格与电脑版一致，打开应用即自动认证。见[安卓手机版](#安卓手机版)。
+
+| 平台 | 状态 | 获取方式 |
+|---|---|---|
+| Windows 10 / 11（64 位） | 正式版 | [下载 exe](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases/latest/download/CCZU-WiFi-Connect.exe) |
+| Android 8.0 及以上 | 测试版 | 暂时需要[自行编译](android/README.md) |
+| iOS | 尚未开发 | — |
 
 每次联网都要打开认证网页、填手机号、等验证码，顺利也得 1 分钟，卡的时候 5 分钟都弄不好。
 其实收到过的验证码可以一直用。所以有了这个工具：**双击一次，通常 3 秒内连上网。**
 
-## 三步上手
+## 三步上手（Windows）
 
 **第 1 步：下载**（现在还没网的话，先用手机热点）
 
@@ -33,7 +44,28 @@
 > **手动联网约 1 分钟 → 用本工具通常 3 秒内**
 > （作者实测：19 次联网日志中位数 1.8 秒，最慢 4.2 秒。实际耗时受信号强度、DHCP 分配速度和认证网关响应影响。）
 
+## 安卓手机版
+
+<p align="center">
+  <img src="docs/android.png" width="300" alt="安卓版连接成功界面">
+  <br><sub>模拟器截图，图中为示例数据</sub>
+</p>
+
+1. 在系统 Wi-Fi 里连接 `CCZU-CMCC`。
+2. 打开应用，首次填写手机号和验证码，点「保存并连接」。
+3. 以后打开应用就会自动认证。
+
+和电脑版的区别：
+
+- **不会替你切换 Wi-Fi**，安卓不允许应用静默切换热点。应用里有「Wi-Fi 设置」按钮可以直接跳过去。
+- 没有开机自动连接。
+- 开着 VPN 或代理时认证会失败，请先关闭。
+
+> **测试版说明**：目前只在模拟器上用模拟网关测试过，还没有在真手机和学校网络上验证。安装包尚未发布，需要按 [android/README.md](android/README.md) 自行编译。手机登录后是否会把同账号的电脑挤下线，也尚未确认。
+
 ## 原理
+
+以下以 Windows 版为例；安卓版向网关发送的认证请求相同。
 
 ### 联网其实只要三件事
 
@@ -105,7 +137,7 @@ GET http://211.103.11.101:801/eportal/?c=Portal&a=login
   <img src="docs/architecture.svg" width="760" alt="程序架构：入口、界面、连接编排，以及无线、IP、认证三个模块">
 </p>
 
-## 优势
+## Windows 版优势
 
 ### 省事
 
@@ -141,7 +173,7 @@ GET http://211.103.11.101:801/eportal/?c=Portal&a=login
 - 支持注销下线（按住约 1 秒，防止误触）。
 - 可一键创建桌面快捷方式、查看日志。
 
-## 配置
+## 配置（Windows）
 
 设置保存在 exe 同目录的 `config.json`：
 
@@ -166,7 +198,7 @@ GET http://211.103.11.101:801/eportal/?c=Portal&a=login
 
 **提交 issue 前请打码。** 日志会隐去密码，但**保留账号（手机号）和 IP**；诊断报告包含网卡 MAC 地址。
 
-**密码安全吗？** 账号密码以**明文**保存在本机 `config.json`，认证接口使用 **HTTP 明文**传输（网关接口如此）。不要把自己的 `config.json` 发给别人。另外，`CCZU-CMCC` 是不加密的开放热点，而验证码长期有效，附近的人理论上可以抓包截获，请把它当密码对待，不要和其他账号的密码相同。
+**密码安全吗？** 账号密码以**明文**保存在本机 `config.json`，认证接口使用 **HTTP 明文**传输（网关接口如此）。不要把自己的 `config.json` 发给别人。安卓版把账号密码保存在应用私有目录（同样未加密，且不参与系统备份）。另外，`CCZU-CMCC` 是不加密的开放热点，而验证码长期有效，附近的人理论上可以抓包截获，请把它当密码对待，不要和其他账号的密码相同。
 
 **其他学校能用吗？** 认证走 Dr.COM ePortal 接口，参数按常州大学设置。其他学校可以尝试修改配置，但未经测试。
 
@@ -186,13 +218,14 @@ dotnet build src\CczuWifiConnect\CczuWifiConnect.csproj -c Release
 |---|---|
 | `src/CczuWifiConnect/Core` | Wi-Fi、网卡、认证协议、配置与日志 |
 | `src/CczuWifiConnect` | WPF 界面与程序入口 |
-| `tests` | 属性测试与基准 |
+| `tests` | Windows 版属性测试与基准 |
+| `android` | 安卓版（原生 Java，没有第三方运行库），编译方法见 [android/README.md](android/README.md) |
 
 历史故障与不变量分析见 [INVARIANTS.md](INVARIANTS.md)。
 
 ## 致谢
 
-界面设计参考了以下项目（用 WPF 重新实现）：
+界面设计参考了以下项目（在 WPF 和安卓上重新实现）：
 
 - [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass)：玻璃材质
 - [guanmo-ai/ui-moments](https://github.com/guanmo-ai/ui-moments)：交互动效
