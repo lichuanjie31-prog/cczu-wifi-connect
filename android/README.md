@@ -20,4 +20,6 @@
 .\gradlew testDebugUnitTest assembleDebug
 ```
 
-安装包生成在 `app\build\outputs\apk\debug\app-debug.apk`。这是调试签名的包，仅供自测；公开发布前要换成固定的发布签名，否则以后无法覆盖升级。
+调试包生成在 `app\build\outputs\apk\debug\app-debug.apk`，仅供自测。
+
+发布包用 `.\gradlew assembleRelease` 生成。签名配置从用户目录下的 `.cczu-signing\keystore.properties` 读取（`storeFile`、`keyAlias`、`password`），密钥不进仓库；没有这个文件时生成的包不带签名。
