@@ -2,6 +2,10 @@ plugins {
     id("com.android.application")
 }
 
+// 发布签名放在仓库之外；没有这个文件时，release 包不签名
+def signingDir = new File(System.getProperty("user.home"), ".cczu-signing")
+def signingFile = new File(signingDir, "keystore.properties")
+
 android {
     namespace = "cn.cczu.wificonnect"
     compileSdk = 34
@@ -11,7 +15,24 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "2.2.0"
+    }
+    if (signingFile.exists()) {
+        def keys = new Properties()
+        signingFile.withInputStream { keys.load(it) }
+        signingConfigs {
+            release {
+                storeFile = new File(signingDir, keys.getProperty("storeFile"))
+                storePassword = keys.getProperty("password")
+                keyAlias = keys.getProperty("keyAlias")
+                keyPassword = keys.getProperty("password")
+            }
+        }
+        buildTypes {
+            release {
+                signingConfig = signingConfigs.release
+            }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
