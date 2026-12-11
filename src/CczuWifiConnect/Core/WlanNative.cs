@@ -36,6 +36,7 @@ public static class WlanNative
     [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] private static extern uint WlanSetProfile(IntPtr h, ref Guid g, uint f, string xml, string? sec, bool ow, IntPtr r, out uint reason);
     [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] private static extern uint WlanConnect(IntPtr h, ref Guid g, ref ConnParams p, IntPtr r);
     [DllImport("wlanapi.dll")] private static extern uint WlanScan(IntPtr h, ref Guid g, IntPtr s, IntPtr ie, IntPtr r);
+    [DllImport("wlanapi.dll")] private static extern uint WlanGetAvailableNetworkList(IntPtr h, ref Guid g, uint f, IntPtr r, out IntPtr list);
     [DllImport("wlanapi.dll")] private static extern uint WlanRegisterNotification(IntPtr h, uint src, bool ign, NotifCb? cb, IntPtr ctx, IntPtr r, out uint prev);
 
     public static WlanStatus GetCurrentStatus()
@@ -49,6 +50,56 @@ public static class WlanNative
     {
         if (WlanOpenHandle(Ver, IntPtr.Zero, out _, out var h) != Ok) return [];
         try { return QueryProfiles(h, guid); } finally { WlanCloseHandle(h, IntPtr.Zero); }
+    }
+
+    /// <summary>
+    /// 开机静默启动用：附近有目标热点才值得连接，避免在家或校外开机时打断现有网络。
+    /// 系统不允许读取热点列表时（如关闭了定位权限），仅在当前没有任何 Wi-Fi 连接时尝试。
+    /// </summary>
+    public static async Task<bool> WaitForNetworkAsync(string targetSsid, CancellationToken ct, int maxSec = 20)
+    {
+        var start = Compat.TickMs;
+        while (true)
+        {
+            var st = GetCurrentStatus();
+            if (st.IsConnected && st.CurrentSsid.Equals(targetSsid, StringComparison.OrdinalIgnoreCase)) return true;
+            if (st.HasAdapter)
+            {
+                var visible = IsNetworkVisible(st.InterfaceGuid, targetSsid);
+                if (visible == true) return true;
+                if (visible is null) return !st.IsConnected;
+            }
+            // 刚开机时无线服务和扫描结果可能还没就绪
+            if (Compat.TickMs - start >= maxSec * 1000L) return false;
+            await Task.Delay(2000, ct);
+        }
+    }
+
+    /// <summary>返回 null 表示读不到热点列表。同时发起一次扫描，供下一次查询使用。</summary>
+    internal static bool? IsNetworkVisible(Guid guid, string ssid)
+    {
+        // WLAN_AVAILABLE_NETWORK：配置名 512 字节之后是 SSID 长度与内容，整条 628 字节
+        const int ItemSize = 628, SsidOffset = 512;
+        if (WlanOpenHandle(Ver, IntPtr.Zero, out _, out var h) != Ok) return null;
+        try
+        {
+            WlanScan(h, ref guid, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            if (WlanGetAvailableNetworkList(h, ref guid, 0, IntPtr.Zero, out var ptr) != Ok || ptr == IntPtr.Zero) return null;
+            try
+            {
+                var count = Marshal.ReadInt32(ptr, 0);
+                for (var i = 0; i < count; i++)
+                {
+                    var item = IntPtr.Add(ptr, 8 + i * ItemSize);
+                    var bytes = new byte[Math.Min(Math.Max(Marshal.ReadInt32(item, SsidOffset), 0), 32)];
+                    Marshal.Copy(IntPtr.Add(item, SsidOffset + 4), bytes, 0, bytes.Length);
+                    if (Encoding.UTF8.GetString(bytes).Equals(ssid, StringComparison.OrdinalIgnoreCase)) return true;
+                }
+                return false;
+            }
+            finally { WlanFreeMemory(ptr); }
+        }
+        finally { WlanCloseHandle(h, IntPtr.Zero); }
     }
 
     public static async Task<(bool Ok, WlanStatus Status, string Message)> EnsureConnectedAsync(string targetSsid, Action<string>? onProgress, CancellationToken ct)

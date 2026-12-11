@@ -16,7 +16,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>2.0.0</Version>
+    <Version>2.2.0</Version>
     <Product>CCZU-CMCC 一键校园网连接器</Product>
   </PropertyGroup>
   <ItemGroup>

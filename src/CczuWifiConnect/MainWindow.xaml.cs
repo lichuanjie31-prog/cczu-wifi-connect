@@ -281,7 +281,7 @@ public partial class MainWindow : Window
         if (opening) Reveal(SettingsPanel);
         if (v) { _closeCancelled = true; StopAutoClose(); LoadSettings(); }
     }
-    private void LoadSettings() { SsidInput.Text = _config.Ssid; UserInput.Text = _config.Username; PwdInput.Password = PwdPlainInput.Text = _config.Password; HostInput.Text = _config.PortalHost; AutoCloseInput.Text = _config.AutoCloseSeconds.ToString(); }
+    private void LoadSettings() { SsidInput.Text = _config.Ssid; UserInput.Text = _config.Username; PwdInput.Password = PwdPlainInput.Text = _config.Password; HostInput.Text = _config.PortalHost; AutoCloseInput.Text = _config.AutoCloseSeconds.ToString(); AutoStartToggle.IsChecked = AutoStart.IsEnabled(); }
 
     private void TogglePwd_Click(object s, RoutedEventArgs e)
     {
@@ -297,6 +297,14 @@ public partial class MainWindow : Window
         _config.Normalize();
         Toast(_config.TrySave() ? "配置已保存，正在重新连接..." : "配置写入失败，已临时生效", "#34D399");
         SetSettingsVisible(false); _ = StartConnectAsync();
+    }
+
+    // 开关即时生效，不需要点「保存」
+    private void AutoStart_Click(object s, RoutedEventArgs e)
+    {
+        var on = AutoStartToggle.IsChecked == true;
+        if (AutoStart.TrySet(on, out var err)) Toast(on ? "已开启开机自启动：开机后在后台联网，连上即退出" : "已关闭开机自启动", "#34D399");
+        else { AutoStartToggle.IsChecked = AutoStart.IsEnabled(); Toast($"设置开机自启动失败：{err}", "#FB7185"); }
     }
 
     private void Shortcut_Click(object s, RoutedEventArgs e)

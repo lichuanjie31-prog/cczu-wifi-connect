@@ -195,6 +195,12 @@
                                 <TextBlock Text="填 0 保持窗口不关闭" Foreground="#8B99B0" FontSize="11.5" VerticalAlignment="Center" Margin="10,0,0,0"/>
                             </StackPanel>
                         </Grid>
+                        <Grid Margin="0,11,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="开机自启动" Style="{StaticResource FieldLabel}"/>
+                            <CheckBox x:Name="AutoStartToggle" Grid.Column="1" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="开机自启动" Click="AutoStart_Click"/>
+                            <TextBlock Grid.Column="2" Text="开机后在后台自动联网" Foreground="#8B99B0" FontSize="11.5" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        </Grid>
                         <Grid Margin="0,13,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="8"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <Button Grid.Column="0" Content="保存并重新连接" Style="{StaticResource PrimaryBtn}" MinHeight="34" FontSize="12" Click="Save_Click"/>
