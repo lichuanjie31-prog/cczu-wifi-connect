@@ -10,7 +10,7 @@
 | 平台 | 状态 | 获取方式 |
 |---|---|---|
 | Windows 10 / 11（64 位） | 正式版 | [下载 exe](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases/latest/download/CCZU-WiFi-Connect.exe) |
-| Android 8.0 及以上 | 已实测可用 | 暂时需要[自行编译](android/README.md) |
+| Android 8.0 及以上 | 已实测可用 | [下载 apk](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases/latest/download/CCZU-WiFi-Connect.apk) |
 | iOS | 尚未开发 | — |
 
 每次联网都要打开认证网页、填手机号、等验证码，顺利也得 1 分钟，卡的时候 5 分钟都弄不好。
@@ -51,6 +51,8 @@
   <br><sub>模拟器截图，图中为示例数据</sub>
 </p>
 
+[下载安装包](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases/latest/download/CCZU-WiFi-Connect.apk)（约 660 KB）。安装时如果提示「未知来源应用」，按提示允许本次安装。
+
 1. 在系统 Wi-Fi 里连接 `CCZU-CMCC`。
 2. 打开应用，首次填写手机号和验证码，点「保存并连接」。
 3. 以后打开应用就会自动认证。
@@ -61,7 +63,7 @@
 - 没有开机自动连接。
 - 开着 VPN 或代理时认证会失败，请先关闭。
 
-> 安装包尚未发布，目前需要按 [android/README.md](android/README.md) 自行编译。手机登录后是否会把同账号的电脑挤下线，尚未确认。
+> 实测手机登录后，同账号的电脑不会掉线。
 
 ## 原理
 
