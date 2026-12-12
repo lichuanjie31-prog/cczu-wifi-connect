@@ -135,6 +135,7 @@ foreach ($b in $openBases) {
     foreach ($path in @("/", "/a79.htm", "/a70.htm", "/1.htm", "/drcom/chkstatus?callback=dr1002")) { $urls.Add("$b$path") }
 }
 $deadBases = @{}; $seen = @{}; $idx = 0; $scriptUrls = New-Object Collections.Generic.List[string]
+$firstOkBase = ""; $fileVer = ""
 foreach ($u in $urls) {
     if ($seen.ContainsKey($u)) { continue }; $seen[$u] = $true
     $baseKey = try { ([Uri]$u).GetLeftPart([UriPartial]::Authority) } catch { $u }
@@ -145,6 +146,8 @@ foreach ($u in $urls) {
     $idx++
     $file = "pages\{0:D2}.html" -f $idx
     Save-Text (Join-Path $dir $file) ("<!-- URL: $(Mask $u)`nHTTP $($r.Status)`n$(Mask $r.Headers)`n-->`n" + $text)
+    if (-not $firstOkBase -and $r.Status -eq 200 -and $text -match '(?i)Dr\.COM|DrcomServer|fileVersion') { $firstOkBase = $baseKey }
+    if (-not $fileVer) { $fv = [regex]::Match($text, 'fileVersion\s*=\s*"(\d+)"'); if ($fv.Success) { $fileVer = $fv.Groups[1].Value } }
     $title = [regex]::Match($text, '(?is)<title[^>]*>(.*?)</title>').Groups[1].Value.Trim()
     Say "[$idx] $(Mask $u)  HTTP $($r.Status)  标题: $title  ($file)"
     if ($r.Location) { Say "     Location: $(Mask $r.Location)" }
@@ -162,10 +165,34 @@ foreach ($u in $urls) {
 if ($idx -eq 0) { Say "没有抓到任何认证页（可能当前网络没有认证页，或已经是在线状态）。" }
 Say ""
 
+# 4b. Dr.COM 4.x 页面把真正的登录逻辑放在 a40/a43 等脚本里，配置由 eportal 接口返回
+if ($firstOkBase) {
+    foreach ($n in @("a40.js", "a42.js", "a43.js", "a44.js", "a58.js", "a59.js")) {
+        $scriptUrls.Add("$firstOkBase/$n" + $(if ($fileVer) { "?v=_$fileVer" } else { "" }))
+    }
+    $epHost = ([Uri]$firstOkBase).Host
+    $epPort = 801
+    $ipB64 = if ($myIp) { [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($myIp)) } else { "" }
+    $cfgUrl = "http://${epHost}:$epPort/eportal/portal/page/loadConfig?callback=dr1001&program_index=&wlan_vlan_id=0&wlan_user_ip=$ipB64&wlan_user_ipv6=&wlan_user_ssid=&wlan_user_areaid=&wlan_ac_ip=&wlan_ap_mac=XXXXXXXXXXXX&gw_id=XXXXXXXXXXXX&jsVersion=4.X&v=1234&lang=zh"
+    $r = Get-Raw $cfgUrl
+    $cfgText = Mask (Decode $r.Bytes)
+    $idx++; Save-Text (Join-Path $dir ("pages\{0:D2}.html" -f $idx)) ("<!-- URL: loadConfig`nHTTP $($r.Status) -->`n" + $cfgText)
+    Say "[$idx] loadConfig  HTTP $($r.Status)  $($r.Error)"
+    Say "     $($cfgText.Substring(0, [Math]::Min(1500, $cfgText.Length)))"
+    $pn = [regex]::Match($cfgText, '"program_index"\s*:\s*"([^"]*)"').Groups[1].Value
+    $pi = [regex]::Match($cfgText, '"page_index"\s*:\s*"([^"]*)"').Groups[1].Value
+    if ($pn -and $pi) {
+        foreach ($k in @("pc", "pc_1", "mobile")) {
+            $scriptUrls.Add("http://${epHost}:$epPort/eportal/extern/$pn/$pi/$k.js" + $(if ($fileVer) { "?v=_$fileVer" } else { "" }))
+        }
+    }
+}
+Say ""
+
 # 5. 同域脚本
 Say "--- 5. 认证页脚本 ---"
 $sIdx = 0
-foreach ($s in ($scriptUrls | Select-Object -Unique | Select-Object -First 20)) {
+foreach ($s in ($scriptUrls | Select-Object -Unique | Select-Object -First 30)) {
     $r = Get-Raw $s
     if ($r.Error -and $r.Status -eq 0) { Say "[失败] $s : $($r.Error)"; continue }
     $sIdx++
