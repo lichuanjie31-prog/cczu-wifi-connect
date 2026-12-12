@@ -285,6 +285,13 @@ public static class BugPropertyTests
             return (name == ssid && decoded == ssid) ? (true, null) : (false, $"ssid='{ssid}' name='{name}' decoded='{decoded}'");
         });
 
+        // P13: 校区预设——Wi-Fi 名称不区分大小写地映射到校区，自定义名称不误判
+        await Prop.CheckAsync("P13.CampusPresets_LookupBySsid", () => Task.FromResult<(bool, string?)>(
+            Campuses.FindBySsid("cmcc-jlg")?.Name == "江理工" && Campuses.FindBySsid(" CCZU-CMCC ")?.Name == "常州大学"
+            && Campuses.FindBySsid("Other") is null && Campuses.DisplayName("Other") == "校园网"
+            && Campuses.All.Select(c => c.Ssid).Distinct(StringComparer.OrdinalIgnoreCase).Count() == Campuses.All.Count
+                ? (true, null) : (false, "campus lookup mismatch")));
+
         // P12: Full E2E Mock Dr.COM TCP Server (GBK response, proxy bypass, already online, wrong pwd, logout)
         await Prop.CheckAsync("P12.E2E_MockDrCom_DirectSocket_ProxyBypass", async () =>
         {

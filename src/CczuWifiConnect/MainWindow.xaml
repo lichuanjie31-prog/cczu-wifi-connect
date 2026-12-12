@@ -1,7 +1,7 @@
 <Window x:Class="CczuWifiConnect.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="CCZU-CMCC 一键校园网" Width="460" SizeToContent="Height"
+        Title="一键校园网" Width="460" SizeToContent="Height"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
         FontFamily="{StaticResource UiFont}" UseLayoutRounding="True" SnapsToDevicePixels="True"
@@ -44,8 +44,8 @@
                         </Viewbox>
                     </Border>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="CCZU-CMCC 一键校园网" Foreground="#F8FAFC" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        <Border Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassRim}" BorderThickness="1" CornerRadius="9" Padding="8,1" Margin="9,0,0,0"><TextBlock Text="常州大学" Foreground="#AAB8CE" FontSize="10.5"/></Border>
+                        <TextBlock x:Name="TitleText" Text="CCZU-CMCC 一键校园网" Foreground="#F8FAFC" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Border Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassRim}" BorderThickness="1" CornerRadius="9" Padding="8,1" Margin="9,0,0,0"><TextBlock x:Name="CampusBadge" Text="常州大学" Foreground="#AAB8CE" FontSize="10.5"/></Border>
                     </StackPanel>
                     <Button Grid.Column="2" Width="30" MinHeight="30" Height="30" Padding="0" Style="{StaticResource BtnBase}" ToolTip="关闭" AutomationProperties.Name="关闭" Click="Close_Click">
                         <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" Stroke="#C3CEE0" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
@@ -79,7 +79,7 @@
                         </Grid>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock x:Name="HeadlineText" Text="正在连接..." Foreground="#F8FAFC" FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="SubtextText" Text="正在检查无线网卡与 CCZU-CMCC 状态" Foreground="#A3B1C7" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="18"/>
+                            <TextBlock x:Name="SubtextText" Text="正在检查无线网卡与校园网状态" Foreground="#A3B1C7" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="18"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -176,6 +176,12 @@
                     <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
                     <StackPanel>
                         <TextBlock Text="连接配置（保存在同目录 config.json）" Foreground="#D5DEEC" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,11"/>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="校区" Style="{StaticResource FieldLabel}"/>
+                            <Button x:Name="CampusCczuBtn" Grid.Column="1" Content="常州大学" Style="{StaticResource SecBtn}" MinHeight="32" FontSize="11.5" Tag="CCZU-CMCC" Click="Campus_Click"/>
+                            <Button x:Name="CampusJlgBtn" Grid.Column="3" Content="江理工" Style="{StaticResource SecBtn}" MinHeight="32" FontSize="11.5" Tag="CMCC-JLG" Click="Campus_Click"/>
+                        </Grid>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="8"/><RowDefinition/><RowDefinition Height="8"/><RowDefinition/><RowDefinition Height="8"/><RowDefinition/><RowDefinition Height="8"/><RowDefinition/></Grid.RowDefinitions>

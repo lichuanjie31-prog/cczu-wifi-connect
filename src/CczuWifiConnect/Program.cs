@@ -77,7 +77,7 @@ public static class Program
         var net = NetworkNative.InspectNetwork(wlan.InterfaceGuid);
         var fastIp = NetworkNative.GetFastWlanIp(wlan.InterfaceGuid);
         var text = $"""
-            === CCZU一键联网 v2 诊断报告 ===
+            === 校园网一键联网 诊断报告 ===
             ConfigPath: {AppConfig.ConfigPath}
             TargetSSID: {cfg.Ssid}
             Portal: http://{cfg.PortalHost}:{cfg.PortalPagePort} (API :{cfg.PortalApiPort}, AC={cfg.DefaultAcName})

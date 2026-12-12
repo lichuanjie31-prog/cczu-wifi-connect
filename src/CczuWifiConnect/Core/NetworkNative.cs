@@ -166,10 +166,10 @@ public static class NetworkNative
             if (string.IsNullOrWhiteSpace(exe)) { error = "无法定位程序路径"; return false; }
             var shellType = Type.GetTypeFromProgID("WScript.Shell");
             if (shellType is null) { error = "系统不支持快捷方式组件"; return false; }
-            path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "CCZU一键联网.lnk");
+            path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "校园网一键联网.lnk");
             dynamic lnk = ((dynamic)Activator.CreateInstance(shellType)!).CreateShortcut(path);
             lnk.TargetPath = exe; lnk.WorkingDirectory = Path.GetDirectoryName(exe);
-            lnk.Description = "一键连接常州大学 CCZU-CMCC 校园网"; lnk.IconLocation = exe + ",0"; lnk.Save();
+            lnk.Description = "一键连接校园网（常州大学 / 江理工）"; lnk.IconLocation = exe + ",0"; lnk.Save();
             return true;
         }
         catch (Exception ex) { error = ex.Message; return false; }

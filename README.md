@@ -190,6 +190,14 @@ GET http://211.103.11.101:801/eportal/?c=Portal&a=login
 | `defaultAcName` | `0011.0519.250.00` | 默认 AC 名称 |
 | `autoCloseSeconds` | `3` | 成功后自动关闭的秒数，`0` 为不关闭 |
 
+## 其他常州移动校园网（实验性）
+
+江理工的 `CMCC-JLG` 与 `CCZU-CMCC` 使用同一套认证门户（`211.103.11.101:1028`，AC 同为 `0011.0519.250.00`），理论上可以直接使用，但**尚未经过实测**。
+
+Windows 版：打开「设置」，在「校区」里点「江理工」即可（会自动填入 `CMCC-JLG`），也可以手动填任意 Wi-Fi 名称。安卓版暂不支持。
+
+如果能用或不能用，欢迎反馈，并附上日志里「认证接口返回」那一行。
+
 ## 常见问题
 
 **联网失败怎么排查？** 点「设置 → 日志」查看 `cczu-connect.log`，或在程序所在文件夹打开 PowerShell，运行诊断：
@@ -212,7 +220,7 @@ GET http://211.103.11.101:801/eportal/?c=Portal&a=login
 # 属性测试与性能基准（13 组，6000+ 用例）
 dotnet run --project tests\CczuWifiConnect.Tests -c Release
 
-# 编译程序，生成 src\CczuWifiConnect\bin\Release\net48\CCZU一键联网.exe
+# 编译程序，生成 src\CczuWifiConnect\bin\Release\net48\校园网一键联网.exe
 dotnet build src\CczuWifiConnect\CczuWifiConnect.csproj -c Release
 ```
 

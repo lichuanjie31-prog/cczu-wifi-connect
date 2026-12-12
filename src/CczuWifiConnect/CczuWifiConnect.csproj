@@ -10,14 +10,14 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>CCZU一键联网</AssemblyName>
+    <AssemblyName>校园网一键联网</AssemblyName>
     <RootNamespace>CczuWifiConnect</RootNamespace>
     <StartupObject>CczuWifiConnect.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>2.2.0</Version>
-    <Product>CCZU-CMCC 一键校园网连接器</Product>
+    <Version>2.3.0</Version>
+    <Product>一键校园网连接器（常州大学 / 江理工）</Product>
   </PropertyGroup>
   <ItemGroup>
     <ApplicationDefinition Remove="App.xaml" />

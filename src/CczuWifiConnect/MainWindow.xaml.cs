@@ -36,6 +36,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _config = config;
         LoadSettings();
+        UpdateBranding();
 
         var anim = new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(950)) { RepeatBehavior = RepeatBehavior.Forever };
         Storyboard.SetTarget(anim, SpinnerRing);
@@ -281,7 +282,24 @@ public partial class MainWindow : Window
         if (opening) Reveal(SettingsPanel);
         if (v) { _closeCancelled = true; StopAutoClose(); LoadSettings(); }
     }
-    private void LoadSettings() { SsidInput.Text = _config.Ssid; UserInput.Text = _config.Username; PwdInput.Password = PwdPlainInput.Text = _config.Password; HostInput.Text = _config.PortalHost; AutoCloseInput.Text = _config.AutoCloseSeconds.ToString(); AutoStartToggle.IsChecked = AutoStart.IsEnabled(); }
+    private void UpdateBranding()
+    {
+        var ssid = _config.Ssid;
+        CampusBadge.Text = Campuses.DisplayName(ssid);
+        TitleText.Text = $"{ssid} 一键校园网";
+        InfoSsid.Text = ssid;
+    }
+
+    private void HighlightCampus()
+    {
+        var cur = Campuses.FindBySsid(SsidInput.Text);
+        foreach (var b in new[] { CampusCczuBtn, CampusJlgBtn })
+            b.Opacity = cur is not null && cur.Ssid.Equals((string)b.Tag, StringComparison.OrdinalIgnoreCase) ? 1 : 0.5;
+    }
+
+    private void Campus_Click(object s, RoutedEventArgs e) { SsidInput.Text = (string)((Button)s).Tag; HighlightCampus(); }
+
+    private void LoadSettings() { SsidInput.Text = _config.Ssid; UserInput.Text = _config.Username; PwdInput.Password = PwdPlainInput.Text = _config.Password; HostInput.Text = _config.PortalHost; AutoCloseInput.Text = _config.AutoCloseSeconds.ToString(); AutoStartToggle.IsChecked = AutoStart.IsEnabled(); HighlightCampus(); }
 
     private void TogglePwd_Click(object s, RoutedEventArgs e)
     {
@@ -294,7 +312,7 @@ public partial class MainWindow : Window
     {
         _config.Ssid = SsidInput.Text; _config.Username = UserInput.Text; _config.Password = _showPwd ? PwdPlainInput.Text : PwdInput.Password;
         _config.PortalHost = HostInput.Text; _config.AutoCloseSeconds = int.TryParse(AutoCloseInput.Text.Trim(), out var sec) ? sec : 3;
-        _config.Normalize();
+        _config.Normalize(); UpdateBranding();
         Toast(_config.TrySave() ? "配置已保存，正在重新连接..." : "配置写入失败，已临时生效", "#34D399");
         SetSettingsVisible(false); _ = StartConnectAsync();
     }
