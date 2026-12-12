@@ -25,7 +25,19 @@ function Mask([string]$text) {
     return [regex]::Replace($text, '(?i)(?<![0-9a-z])[0-9a-f]{12}(?![0-9a-z])', 'XXXXXXXXXXXX')
 }
 
+# 有些网关不声明 Content-Encoding 却直接返回 gzip 数据，这里按文件头识别并解压
+function Expand-IfGzip([byte[]]$bytes) {
+    if ($bytes -and $bytes.Length -gt 2 -and $bytes[0] -eq 0x1f -and $bytes[1] -eq 0x8b) {
+        try {
+            $in = New-Object IO.MemoryStream(, $bytes); $gz = New-Object IO.Compression.GZipStream($in, [IO.Compression.CompressionMode]::Decompress)
+            $out = New-Object IO.MemoryStream; $gz.CopyTo($out); return $out.ToArray()
+        } catch { return $bytes }
+    }
+    return $bytes
+}
+
 function Decode([byte[]]$bytes) {
+    $bytes = Expand-IfGzip $bytes
     if (-not $bytes -or $bytes.Length -eq 0) { return "" }
     try { return $strictUtf8.GetString($bytes) } catch { return [Text.Encoding]::GetEncoding(54936).GetString($bytes) }
 }
@@ -36,6 +48,7 @@ function Get-Raw([string]$url, [int]$timeoutMs = 4000) {
     try {
         $req = [Net.HttpWebRequest]::Create($url)
         $req.Method = "GET"; $req.Proxy = $null; $req.AllowAutoRedirect = $false
+        $req.AutomaticDecompression = [Net.DecompressionMethods]::GZip -bor [Net.DecompressionMethods]::Deflate
         $req.Timeout = $timeoutMs; $req.ReadWriteTimeout = $timeoutMs; $req.UserAgent = "Mozilla/5.0"
         try { $resp = $req.GetResponse() } catch [Net.WebException] { $resp = $_.Exception.Response; if (-not $resp) { throw } }
         $r.Status = [int]$resp.StatusCode
@@ -157,8 +170,16 @@ foreach ($s in ($scriptUrls | Select-Object -Unique | Select-Object -First 20)) 
     if ($r.Error -and $r.Status -eq 0) { Say "[失败] $s : $($r.Error)"; continue }
     $sIdx++
     $name = "scripts\{0:D2}-{1}" -f $sIdx, ([IO.Path]::GetFileName(([Uri]$s).AbsolutePath) -replace '[^\w\.\-]', '_')
+    [IO.File]::WriteAllBytes((Join-Path $dir ($name + ".raw")), [byte[]]$r.Bytes)   # 原始字节，防止转码损坏
     Save-Text (Join-Path $dir $name) (Mask (Decode $r.Bytes))
-    Say "已保存 $name  ($s, HTTP $($r.Status))"
+    $js = Mask (Decode $r.Bytes)
+    foreach ($m in [regex]::Matches($js, '(?i)[^
+]{0,100}(eportal|ACSetting|login|logout|suffix|@cmcc|@dx|@lt|upass|DDDDD|ajax|XMLHttp)[^
+]{0,140}')) {
+        $hint = $m.Value.Trim() -replace '\s+', ' '; if ($hint.Length -gt 240) { $hint = $hint.Substring(0, 240) + "..." }; $summary.Add("     脚本线索: $hint")
+    }
+    Say "已保存 $name  ($s, HTTP $($r.Status), $($r.Bytes.Length) 字节)"
+    if ($r.Headers) { Say "     响应头: $(($r.Headers -split "`n") -join ' | ')" }
 }
 Say ""
 Say "=== 完成 ==="
