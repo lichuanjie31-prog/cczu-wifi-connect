@@ -1,17 +1,39 @@
 namespace CczuWifiConnect.Core;
 
-public sealed record CampusPreset(string Name, string Ssid);
+public enum PortalKind { Eportal, DrcomLocal }
 
-/// <summary>已支持的校区。各校区共用同一套认证门户，目前只有 Wi-Fi 名称不同。</summary>
+/// <summary>运营商选项：Suffix 会拼在账号后面（如 学号@cmcc）。</summary>
+public sealed record Carrier(string Name, string Suffix);
+
+/// <summary>
+/// 一个校区的接入方式。Ssid 为空表示「不切换 Wi-Fi，直接用当前已连上的校园 Wi-Fi」。
+/// </summary>
+public sealed record CampusPreset(string Id, string Name, string Ssid, PortalKind Kind, string Host, int PagePort, int ApiPort, string AcName, IReadOnlyList<Carrier> Carriers)
+{
+    public string Protocol => Kind == PortalKind.DrcomLocal ? "drcom" : "eportal";
+}
+
 public static class Campuses
 {
-    public static readonly CampusPreset Cczu = new("常州大学", "CCZU-CMCC");
-    public static readonly CampusPreset Jlg = new("江理工", "CMCC-JLG");
-    public static readonly IReadOnlyList<CampusPreset> All = [Cczu, Jlg];
+    // 常州大学与江理工共用常州移动部署的 Dr.COM ePortal 门户，只有 Wi-Fi 名称不同
+    public static readonly CampusPreset Cczu = new("cczu", "常州大学", "CCZU-CMCC", PortalKind.Eportal, "211.103.11.101", 1028, 801, "0011.0519.250.00", []);
+    public static readonly CampusPreset Jlg = new("jlg", "江理工", "CMCC-JLG", PortalKind.Eportal, "211.103.11.101", 1028, 801, "0011.0519.250.00", []);
 
-    /// <summary>按 Wi-Fi 名称找校区（不区分大小写）；自定义名称返回 null。</summary>
+    // 常工：学校自建的 Dr.COM 本地认证（GET /drcom/login），宿舍楼 Wi-Fi 名称各不相同，所以不指定 SSID
+    public static readonly CampusPreset Czit = new("czit", "常工", "", PortalKind.DrcomLocal, "172.19.0.1", 80, 801, "",
+        [new("校园网", ""), new("中国移动", "@cmcc"), new("中国联通", "@unicom"), new("中国电信", "@telecom")]);
+
+    public static readonly IReadOnlyList<CampusPreset> All = [Cczu, Jlg, Czit];
+
+    public static CampusPreset? FindById(string? id)
+        => All.FirstOrDefault(c => c.Id.Equals((id ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>按 Wi-Fi 名称找校区（不区分大小写）；自定义名称、空名称返回 null。</summary>
     public static CampusPreset? FindBySsid(string? ssid)
-        => All.FirstOrDefault(c => c.Ssid.Equals((ssid ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
+    {
+        var s = (ssid ?? "").Trim();
+        return s.Length == 0 ? null : All.FirstOrDefault(c => c.Ssid.Length > 0 && c.Ssid.Equals(s, StringComparison.OrdinalIgnoreCase));
+    }
 
-    public static string DisplayName(string? ssid) => FindBySsid(ssid)?.Name ?? "校园网";
+    public static string DisplayName(AppConfig cfg) => (FindById(cfg.Campus) ?? FindBySsid(cfg.Ssid))?.Name ?? "校园网";
 }

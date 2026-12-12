@@ -288,7 +288,7 @@ public static class BugPropertyTests
         // P13: 校区预设——Wi-Fi 名称不区分大小写地映射到校区，自定义名称不误判
         await Prop.CheckAsync("P13.CampusPresets_LookupBySsid", () => Task.FromResult<(bool, string?)>(
             Campuses.FindBySsid("cmcc-jlg")?.Name == "江理工" && Campuses.FindBySsid(" CCZU-CMCC ")?.Name == "常州大学"
-            && Campuses.FindBySsid("Other") is null && Campuses.DisplayName("Other") == "校园网"
+            && Campuses.FindBySsid("Other") is null && Campuses.DisplayName(new AppConfig { Campus = "", Ssid = "Other" }) == "校园网"
             && Campuses.All.Select(c => c.Ssid).Distinct(StringComparer.OrdinalIgnoreCase).Count() == Campuses.All.Count
                 ? (true, null) : (false, "campus lookup mismatch")));
 
@@ -344,6 +344,134 @@ public static class BugPropertyTests
             await server;
             return (okOut && outMsg.Contains("注销成功")) ? (true, null) : (false, $"logout failed: {outMsg}");
         });
+
+        // P14: 常工 Dr.COM 本地认证（GET /drcom/login）：账号拼运营商后缀、密码特殊字符、错误分类、已在线、注销
+        await Prop.CheckAsync("P14.E2E_MockDrcomLocal_CarrierSuffix_Outcomes", DrcomLocalScenarioAsync);
+
+        // P16: 网关发完响应却不关连接（keep-alive，常工的 DrcomServer 就是这样）：按 Content-Length 收工，不能一直等到超时
+        await Prop.CheckAsync("P16.RawHttp_KeepAliveServer_StopsAtContentLength", async () =>
+        {
+            var tcp = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 18893);
+            tcp.Start();
+            var held = new List<System.Net.Sockets.TcpClient>();
+            var server = Task.Run(async () =>
+            {
+                try
+                {
+                    while (true)
+                    {
+                        var cl = await tcp.AcceptTcpClientAsync();
+                        held.Add(cl);
+                        var st = cl.GetStream();
+                        var buf = new byte[4096];
+                        _ = await st.ReadAsync(buf, 0, buf.Length);
+                        var body = Gbk.GetBytes("dr1002({\"result\":1,\"msga\":\"在线\"})");
+                        var head = Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: application/javascript; charset=gbk\r\nContent-Length: {body.Length}\r\nServer: DrcomServer1.2\r\n\r\n");
+                        await st.WriteAsync(head, 0, head.Length);
+                        await st.WriteAsync(body, 0, body.Length);   // 之后不关连接
+                    }
+                }
+                catch { }
+            });
+            try
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                var resp = await PortalProtocol.SendRawHttpGetAsync("127.0.0.1", "127.0.0.1", 18893, "/drcom/chkstatus", "", 3000, CancellationToken.None);
+                sw.Stop();
+                var text = PortalProtocol.DecodePortalBytes(resp.Body, resp.Charset);
+                return resp.StatusCode == 200 && text.Contains("在线") && sw.ElapsedMilliseconds < 1500
+                    ? (true, null) : (false, $"status={resp.StatusCode} {sw.ElapsedMilliseconds}ms body='{text}'");
+            }
+            finally { tcp.Stop(); foreach (var c in held) c.Close(); try { await server; } catch { } }
+        });
+
+        // P15: 校区预设与配置迁移（老配置按 SSID 推断校区；drcom 协议允许空 SSID；后缀只允许安全字符）
+        Prop.ForAll("P15.CampusConfig_MigrationAndSafety", 300, rng => rng.Next(6), n =>
+        {
+            var old = AppConfig.FromJson("{\"ssid\":\"CMCC-JLG\",\"username\":\"1\",\"password\":\"2\"}")!;
+            old.Normalize();
+            if (old.Campus != "jlg" || old.IsDrcom) return (false, $"old-config migration: campus={old.Campus}");
+            string[] carriers = ["", "@cmcc", "@unicom", "bad suffix", "@a&b=c", "@" + new string('x', 64)];
+            var c = new AppConfig { Protocol = n % 2 == 0 ? "DRCOM" : "weird", Ssid = "  ", Carrier = carriers[n] };
+            c.Normalize(); var j1 = c.ToJson(); c.Normalize();
+            var safe = c.Carrier.Length == 0 || c.Carrier.All(ch => char.IsLetterOrDigit(ch) || ch is '@' or '.' or '_' or '-');
+            var ssidOk = c.IsDrcom ? c.Ssid == "" : c.Ssid == AppConfig.DefaultSsid;
+            var back = AppConfig.FromJson(j1)!; back.Normalize();
+            return safe && ssidOk && j1 == c.ToJson() && back.Carrier == c.Carrier && back.Protocol == c.Protocol && Campuses.FindById("czit")!.Kind == PortalKind.DrcomLocal
+                ? (true, null) : (false, $"protocol={c.Protocol} ssid='{c.Ssid}' carrier='{c.Carrier}'");
+        });
+    }
+
+    private static async Task<(bool, string?)> DrcomLocalScenarioAsync()
+    {
+        using var listener = new HttpListener();
+        const int port = 18892;
+        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+        listener.Start();
+
+        var scenario = "ok";
+        var online = false;
+        string? lastLogin = null;
+        var server = Task.Run(async () =>
+        {
+            while (listener.IsListening)
+            {
+                HttpListenerContext ctx;
+                try { ctx = await listener.GetContextAsync(); } catch { break; }
+                var path = ctx.Request.Url?.AbsolutePath ?? "";
+                var cb = ctx.Request.QueryString["callback"] ?? "dr1003";
+                string payload;
+                if (path == "/drcom/chkstatus") payload = $"  {cb}({{\"result\":{(online ? 1 : 0)},\"v46ip\":\"127.0.0.1\"}})  ";
+                else if (path == "/drcom/logout") payload = $"{cb}({{\"result\":1,\"msga\":\"\"}})";
+                else
+                {
+                    lastLogin = ctx.Request.Url?.Query;
+                    payload = scenario == "ok" ? $"{cb}({{\"result\":1,\"msga\":\"\",\"uid\":\"x\"}})"
+                        : scenario == "pwd" ? $"{cb}({{\"result\":0,\"msg\":\"01\",\"msga\":\"\"}})"
+                        : scenario == "ldap" ? $"{cb}({{\"result\":0,\"msg\":1,\"msga\":\"ldap auth error\"}})"
+                        : $"{cb}({{\"result\":0,\"msg\":\"02\",\"msga\":\"\"}})";
+                }
+                var bytes = Gbk.GetBytes(payload);
+                ctx.Response.StatusCode = 200;
+                ctx.Response.ContentType = "application/javascript; charset=gbk";
+                ctx.Response.ContentLength64 = bytes.Length;
+                await ctx.Response.OutputStream.WriteAsync(bytes, 0, bytes.Length);
+                ctx.Response.Close();
+            }
+        });
+
+        var cfg = new AppConfig { Protocol = "drcom", Campus = "czit", Ssid = "", PortalHost = "127.0.0.1", PortalPagePort = port, Username = "24080000", Password = "p@ss&word", Carrier = "@cmcc" };
+        cfg.Normalize();
+        if (cfg.Ssid != "" || !cfg.IsDrcom) return (false, $"drcom config normalized wrongly: ssid='{cfg.Ssid}' protocol={cfg.Protocol}");
+        var p = PortalProtocol.DefaultParams(cfg, "127.0.0.1");
+
+        var r1 = await PortalProtocol.LoginDirectAsync(cfg, p, ["127.0.0.1"], CancellationToken.None);
+        var q = System.Web.HttpUtility.ParseQueryString(lastLogin ?? "");
+        if (!r1.Success || q["DDDDD"] != "24080000@cmcc" || q["upass"] != "p@ss&word" || q["0MKKey"] != "123456" || q["terminal_type"] != "1")
+            return (false, $"drcom login ok failed: {r1} query={lastLogin}");
+
+        scenario = "pwd";
+        var r2 = await PortalProtocol.LoginDirectAsync(cfg, p, ["127.0.0.1"], CancellationToken.None);
+        if (!r2.IsCredentialError) return (false, $"drcom wrong pwd failed: {r2}");
+        scenario = "ldap";
+        var r3 = await PortalProtocol.LoginDirectAsync(cfg, p, ["127.0.0.1"], CancellationToken.None);
+        if (!r3.IsCredentialError) return (false, $"drcom ldap error failed: {r3}");
+        scenario = "used";
+        var r4 = await PortalProtocol.LoginDirectAsync(cfg, p, ["127.0.0.1"], CancellationToken.None);
+        if (r4.Success || r4.IsCredentialError || !r4.Detail.Contains("正在使用")) return (false, $"drcom account-in-use failed: {r4}");
+
+        online = true;
+        var r5 = await PortalProtocol.LoginDirectAsync(cfg, p, ["127.0.0.1"], CancellationToken.None);
+        // 网关说“在线”但外网探测不通：不能当成已在线，要继续登录，并提示用户去网页注销残留会话
+        if (r5.Success || !r5.Detail.Contains("注销")) return (false, $"drcom gateway-online-but-no-internet failed: {r5}");
+        scenario = "ok";
+        var r6 = await PortalProtocol.LoginDirectAsync(cfg, p, ["127.0.0.1"], CancellationToken.None);
+        if (!r6.Success) return (false, $"drcom login with stale gateway session failed: {r6}");
+
+        var (okOut, outMsg) = await PortalProtocol.LogoutAsync(cfg, "127.0.0.1", CancellationToken.None);
+        listener.Stop();
+        await server;
+        return okOut && outMsg.Contains("注销") ? (true, null) : (false, $"drcom logout failed: {outMsg}");
     }
 
     private static void Put(Stream s, byte[] data) => s.Write(data, 0, data.Length);

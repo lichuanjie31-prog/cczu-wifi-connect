@@ -177,15 +177,24 @@
                     <StackPanel>
                         <TextBlock Text="连接配置（保存在同目录 config.json）" Foreground="#D5DEEC" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,11"/>
                         <Grid Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <TextBlock Text="校区" Style="{StaticResource FieldLabel}"/>
-                            <Button x:Name="CampusCczuBtn" Grid.Column="1" Content="常州大学" Style="{StaticResource SecBtn}" MinHeight="32" FontSize="11.5" Tag="CCZU-CMCC" Click="Campus_Click"/>
-                            <Button x:Name="CampusJlgBtn" Grid.Column="3" Content="江理工" Style="{StaticResource SecBtn}" MinHeight="32" FontSize="11.5" Tag="CMCC-JLG" Click="Campus_Click"/>
+                            <Button x:Name="CampusCczuBtn" Grid.Column="1" Content="常州大学" Style="{StaticResource SecBtn}" MinHeight="32" FontSize="11.5" Tag="cczu" Click="Campus_Click"/>
+                            <Button x:Name="CampusJlgBtn" Grid.Column="3" Content="江理工" Style="{StaticResource SecBtn}" MinHeight="32" FontSize="11.5" Tag="jlg" Click="Campus_Click"/>
+                            <Button x:Name="CampusCzitBtn" Grid.Column="5" Content="常工" Style="{StaticResource SecBtn}" MinHeight="32" FontSize="11.5" Tag="czit" Click="Campus_Click"/>
+                        </Grid>
+                        <Grid x:Name="CarrierRow" Margin="0,0,0,8" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="*"/><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="运营商" Style="{StaticResource FieldLabel}"/>
+                            <Button x:Name="CarrierBtn0" Grid.Column="1" Content="校园网" Style="{StaticResource SecBtn}" MinHeight="32" Padding="4,0" FontSize="11" Tag="" Click="Carrier_Click"/>
+                            <Button x:Name="CarrierBtn1" Grid.Column="3" Content="中国移动" Style="{StaticResource SecBtn}" MinHeight="32" Padding="4,0" FontSize="11" Tag="@cmcc" Click="Carrier_Click"/>
+                            <Button x:Name="CarrierBtn2" Grid.Column="5" Content="中国联通" Style="{StaticResource SecBtn}" MinHeight="32" Padding="4,0" FontSize="11" Tag="@unicom" Click="Carrier_Click"/>
+                            <Button x:Name="CarrierBtn3" Grid.Column="7" Content="中国电信" Style="{StaticResource SecBtn}" MinHeight="32" Padding="4,0" FontSize="11" Tag="@telecom" Click="Carrier_Click"/>
                         </Grid>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="8"/><RowDefinition/><RowDefinition Height="8"/><RowDefinition/><RowDefinition Height="8"/><RowDefinition/><RowDefinition Height="8"/><RowDefinition/></Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Text="Wi-Fi 名称" Style="{StaticResource FieldLabel}"/><TextBox x:Name="SsidInput" Grid.Row="0" Grid.Column="1" Style="{StaticResource DarkTextBox}"/>
+                            <TextBlock Grid.Row="0" Text="Wi-Fi 名称" Style="{StaticResource FieldLabel}"/><TextBox x:Name="SsidInput" Grid.Row="0" Grid.Column="1" Style="{StaticResource DarkTextBox}" ToolTip="留空表示使用当前已连上的 Wi-Fi（常工各宿舍楼 Wi-Fi 名称不同）"/>
                             <TextBlock Grid.Row="2" Text="校园网账号" Style="{StaticResource FieldLabel}"/><TextBox x:Name="UserInput" Grid.Row="2" Grid.Column="1" Style="{StaticResource DarkTextBox}"/>
                             <TextBlock Grid.Row="4" Text="密码/验证码" Style="{StaticResource FieldLabel}"/>
                             <Grid Grid.Row="4" Grid.Column="1">

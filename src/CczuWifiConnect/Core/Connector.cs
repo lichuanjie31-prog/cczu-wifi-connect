@@ -12,7 +12,7 @@ public sealed class Connector
         var sw = Stopwatch.StartNew();
         ConnectionSnapshot Emit(ConnectionPhase p, int step, string h, string sub, string? ssid = null, int? sig = null, string? ip = null, string? host = null, string? net = null, bool cred = false)
         {
-            var snap = new ConnectionSnapshot(p, step, h, sub, ssid ?? cfg.Ssid, sig, ip ?? "--", host ?? cfg.PortalHost, net ?? "检测中...", sw.Elapsed.TotalSeconds, cred);
+            var snap = new ConnectionSnapshot(p, step, h, sub, ssid ?? (cfg.Ssid.Length > 0 ? cfg.Ssid : "当前 Wi-Fi"), sig, ip ?? "--", host ?? cfg.PortalHost, net ?? "检测中...", sw.Elapsed.TotalSeconds, cred);
             report(snap);
             return snap;
         }
@@ -20,19 +20,21 @@ public sealed class Connector
         try
         {
             var init = WlanNative.GetCurrentStatus();
-            var needSwitch = !init.IsConnected || !init.CurrentSsid.Equals(cfg.Ssid, StringComparison.OrdinalIgnoreCase);
+            // Ssid 为空：不切换 Wi-Fi，直接用当前已连上的校园 Wi-Fi（常工各宿舍楼的 Wi-Fi 名称不同）
+            var needSwitch = cfg.Ssid.Length > 0 && (!init.IsConnected || !init.CurrentSsid.Equals(cfg.Ssid, StringComparison.OrdinalIgnoreCase));
+            var target = cfg.Ssid.Length > 0 ? cfg.Ssid : init.IsConnected && init.CurrentSsid.Length > 0 ? init.CurrentSsid : "校园 Wi-Fi";
             // 只有正连着别的 Wi-Fi 时，网卡上的 IP 才可能是“别的网络的旧 IP”。
             // 断开后重连 CCZU-CMCC，学校常常分回同一个 IP，不能把它当旧 IP 空等。
             var prevIp = needSwitch && init.IsConnected && init.HasAdapter ? NetworkNative.GetFastWlanIp(init.InterfaceGuid) : "";
 
-            Emit(ConnectionPhase.ConnectingWifi, 1, needSwitch ? $"正在连接 {cfg.Ssid}..." : $"已连上 {cfg.Ssid}",
+            Emit(ConnectionPhase.ConnectingWifi, 1, needSwitch ? $"正在连接 {target}..." : $"已连上 {target}",
                 needSwitch ? "正在自动切换到校园网 Wi-Fi..." : "正在读取本机校园网 IP...",
-                init.IsConnected ? init.CurrentSsid : cfg.Ssid, init.IsConnected ? init.SignalQuality : null, "--", cfg.PortalHost, "等待 Wi-Fi 就绪");
+                init.IsConnected ? init.CurrentSsid : target, init.IsConnected ? init.SignalQuality : null, "--", cfg.PortalHost, "等待 Wi-Fi 就绪");
 
             var (wifiOk, wlan, wifiMsg) = await WlanNative.EnsureConnectedAsync(cfg.Ssid,
                 m => Emit(ConnectionPhase.ConnectingWifi, 1, $"正在连接 {cfg.Ssid}...", m, cfg.Ssid, null, "--", cfg.PortalHost, "正在关联 Wi-Fi"), ct);
             if (!wifiOk)
-                return Emit(ConnectionPhase.Failed, 1, "Wi-Fi 连接失败", wifiMsg, wlan.CurrentSsid.Length > 0 ? wlan.CurrentSsid : cfg.Ssid, wlan.IsConnected ? wlan.SignalQuality : null, "--", cfg.PortalHost, "未连上校园 Wi-Fi");
+                return Emit(ConnectionPhase.Failed, 1, "Wi-Fi 连接失败", wifiMsg, wlan.CurrentSsid.Length > 0 ? wlan.CurrentSsid : target, wlan.IsConnected ? wlan.SignalQuality : null, "--", cfg.PortalHost, "未连上校园 Wi-Fi");
 
             Emit(ConnectionPhase.WaitingIp, 2, "正在获取校园网 IP...", $"Wi-Fi 已连上（信号 {wlan.SignalQuality}%），正在确认本机地址", wlan.CurrentSsid, wlan.SignalQuality, "--", cfg.PortalHost, "等待 DHCP 分配");
             var ipInfo = await NetworkNative.WaitForWlanIpAsync(wlan.InterfaceGuid,

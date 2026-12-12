@@ -285,21 +285,43 @@ public partial class MainWindow : Window
     private void UpdateBranding()
     {
         var ssid = _config.Ssid;
-        CampusBadge.Text = Campuses.DisplayName(ssid);
-        TitleText.Text = $"{ssid} 一键校园网";
-        InfoSsid.Text = ssid;
+        var name = Campuses.DisplayName(_config);
+        CampusBadge.Text = name;
+        TitleText.Text = $"{(ssid.Length > 0 ? ssid : name)} 一键校园网";
+        InfoSsid.Text = ssid.Length > 0 ? ssid : "当前 Wi-Fi";
     }
 
-    private void HighlightCampus()
+    // 设置里选了校区但还没点「保存」时的临时选择
+    private CampusPreset? _pendingCampus;
+    private string _pendingCarrier = "";
+
+    private CampusPreset? ActiveCampus()
+        => _pendingCampus ?? Campuses.FindById(_config.Campus) ?? Campuses.FindBySsid(SsidInput.Text);
+
+    private void UpdateCampusUi()
     {
-        var cur = Campuses.FindBySsid(SsidInput.Text);
-        foreach (var b in new[] { CampusCczuBtn, CampusJlgBtn })
-            b.Opacity = cur is not null && cur.Ssid.Equals((string)b.Tag, StringComparison.OrdinalIgnoreCase) ? 1 : 0.5;
+        var active = ActiveCampus();
+        foreach (var b in new[] { CampusCczuBtn, CampusJlgBtn, CampusCzitBtn })
+            b.Opacity = active is not null && active.Id == (string)b.Tag ? 1 : 0.5;
+        var hasCarriers = active is { Carriers.Count: > 0 };
+        CarrierRow.Visibility = hasCarriers ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var b in new[] { CarrierBtn0, CarrierBtn1, CarrierBtn2, CarrierBtn3 })
+            b.Opacity = (string)b.Tag == _pendingCarrier ? 1 : 0.5;
     }
 
-    private void Campus_Click(object s, RoutedEventArgs e) { SsidInput.Text = (string)((Button)s).Tag; HighlightCampus(); }
+    private void Campus_Click(object s, RoutedEventArgs e)
+    {
+        if (Campuses.FindById((string)((Button)s).Tag) is not { } c) return;
+        _pendingCampus = c;
+        SsidInput.Text = c.Ssid;
+        HostInput.Text = c.Host;
+        if (c.Carriers.Count == 0) _pendingCarrier = "";
+        UpdateCampusUi();
+    }
 
-    private void LoadSettings() { SsidInput.Text = _config.Ssid; UserInput.Text = _config.Username; PwdInput.Password = PwdPlainInput.Text = _config.Password; HostInput.Text = _config.PortalHost; AutoCloseInput.Text = _config.AutoCloseSeconds.ToString(); AutoStartToggle.IsChecked = AutoStart.IsEnabled(); HighlightCampus(); }
+    private void Carrier_Click(object s, RoutedEventArgs e) { _pendingCarrier = (string)((Button)s).Tag; UpdateCampusUi(); }
+
+    private void LoadSettings() { SsidInput.Text = _config.Ssid; UserInput.Text = _config.Username; PwdInput.Password = PwdPlainInput.Text = _config.Password; HostInput.Text = _config.PortalHost; AutoCloseInput.Text = _config.AutoCloseSeconds.ToString(); AutoStartToggle.IsChecked = AutoStart.IsEnabled(); _pendingCampus = null; _pendingCarrier = _config.Carrier; UpdateCampusUi(); }
 
     private void TogglePwd_Click(object s, RoutedEventArgs e)
     {
@@ -311,6 +333,12 @@ public partial class MainWindow : Window
     private void Save_Click(object s, RoutedEventArgs e)
     {
         _config.Ssid = SsidInput.Text; _config.Username = UserInput.Text; _config.Password = _showPwd ? PwdPlainInput.Text : PwdInput.Password;
+        if (_pendingCampus is { } c)
+        {
+            _config.Campus = c.Id; _config.Protocol = c.Protocol; _config.PortalPagePort = c.PagePort; _config.PortalApiPort = c.ApiPort;
+            if (c.AcName.Length > 0) _config.DefaultAcName = c.AcName;
+        }
+        _config.Carrier = ActiveCampus() is { Carriers.Count: > 0 } ? _pendingCarrier : "";
         _config.PortalHost = HostInput.Text; _config.AutoCloseSeconds = int.TryParse(AutoCloseInput.Text.Trim(), out var sec) ? sec : 3;
         _config.Normalize(); UpdateBranding();
         Toast(_config.TrySave() ? "配置已保存，正在重新连接..." : "配置写入失败，已临时生效", "#34D399");

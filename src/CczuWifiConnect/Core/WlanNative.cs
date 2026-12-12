@@ -62,8 +62,9 @@ public static class WlanNative
         while (true)
         {
             var st = GetCurrentStatus();
-            if (st.IsConnected && st.CurrentSsid.Equals(targetSsid, StringComparison.OrdinalIgnoreCase)) return true;
-            if (st.HasAdapter)
+            if (targetSsid.Length == 0) { if (st.IsConnected) return true; }
+            else if (st.IsConnected && st.CurrentSsid.Equals(targetSsid, StringComparison.OrdinalIgnoreCase)) return true;
+            if (targetSsid.Length > 0 && st.HasAdapter)
             {
                 var visible = IsNetworkVisible(st.InterfaceGuid, targetSsid);
                 if (visible == true) return true;
@@ -112,6 +113,8 @@ public static class WlanNative
         {
             var st = QueryStatus(h);
             if (!st.HasAdapter) return (false, st, st.ErrorMessage.Length > 0 ? st.ErrorMessage : "未检测到无线网卡");
+            if (targetSsid.Length == 0) // 未指定 Wi-Fi 名称：只使用当前已连上的网络
+                return st.IsConnected ? (true, st, $"已连接 {st.CurrentSsid}") : (false, st, "请先在系统里连接学校的校园 Wi-Fi，再点「重新连接」");
             if (st.IsConnected && st.CurrentSsid.Equals(targetSsid, StringComparison.OrdinalIgnoreCase))
             {
                 AppLogger.Info($"当前已连接到 {st.CurrentSsid}（信号 {st.SignalQuality}%），跳过 Wi-Fi 切换");
