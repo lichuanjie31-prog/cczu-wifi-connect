@@ -139,7 +139,7 @@ public static class PortalProtocol
                 if (msga == "error1") return (PortalOutcome.Failure, "本账号不允许 Web 方式登录");
                 if (msga.Contains("userid error", StringComparison.OrdinalIgnoreCase) || CredTokens.Any(t => msga.Contains(t, StringComparison.OrdinalIgnoreCase)))
                     return (PortalOutcome.CredentialError, msga);
-                return (PortalOutcome.Failure, msga);
+                return (PortalOutcome.Failure, FriendlyGatewayMessage(msga));
             case 2: return (PortalOutcome.Failure, "该账号正在使用中（可能在别的设备上登录），请先下线或联系网管");
             case 3: return (PortalOutcome.Failure, "本账号只能在指定地址使用");
             case 4: return (PortalOutcome.Failure, "本账号费用超支或时长流量超过限制");
@@ -238,7 +238,7 @@ public static class PortalProtocol
             {
                 PortalOutcome.Success or PortalOutcome.AlreadyOnline => (PortalOutcome.Success, msg),
                 PortalOutcome.CredentialError => (o, msg.Length > 0 ? msg : $"认证失败({code})"),
-                _ => (o, msg.Length > 0 ? msg : $"认证失败（错误码 {code}）"),
+                _ => (o, msg.Length > 0 ? FriendlyGatewayMessage(msg) : $"认证失败（错误码 {code}）"),
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
@@ -543,6 +543,15 @@ public static class PortalProtocol
         }
         catch { }
         return msg;
+    }
+
+    /// <summary>把网关返回的 chuserid/userid errorN 之类的内部提示翻译成用户能看懂的话（保留原始码便于反馈）。</summary>
+    internal static string FriendlyGatewayMessage(string msg)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(msg ?? "", @"chuserid\s*error\s*(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return m.Success
+            ? $"网关拒绝了该账号的登录（{msg.Trim()}）。请到校园网自助服务页检查：账号是否欠费/停用、已登录设备数是否超限、账号是否绑定了其他设备；并确认账号、运营商和密码无误"
+            : msg;
     }
 
     internal static PortalOutcome ClassifyPortalResponse(string result, string retCode, string msg)

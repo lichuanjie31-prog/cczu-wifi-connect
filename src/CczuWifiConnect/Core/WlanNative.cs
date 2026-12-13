@@ -78,6 +78,10 @@ public static class WlanNative
 
     /// <summary>返回 null 表示读不到热点列表。同时发起一次扫描，供下一次查询使用。</summary>
     internal static bool? IsNetworkVisible(Guid guid, string ssid)
+        => VisibleSsids(guid) is { } list ? list.Any(n => n.Equals(ssid, StringComparison.OrdinalIgnoreCase)) : null;
+
+    /// <summary>附近可见的 Wi-Fi 名称（去重）；读不到列表返回 null。</summary>
+    internal static List<string>? VisibleSsids(Guid guid)
     {
         // WLAN_AVAILABLE_NETWORK：配置名 512 字节之后是 SSID 长度与内容，整条 628 字节
         const int ItemSize = 628, SsidOffset = 512;
@@ -89,14 +93,16 @@ public static class WlanNative
             try
             {
                 var count = Marshal.ReadInt32(ptr, 0);
+                var names = new List<string>();
                 for (var i = 0; i < count; i++)
                 {
                     var item = IntPtr.Add(ptr, 8 + i * ItemSize);
                     var bytes = new byte[Math.Min(Math.Max(Marshal.ReadInt32(item, SsidOffset), 0), 32)];
                     Marshal.Copy(IntPtr.Add(item, SsidOffset + 4), bytes, 0, bytes.Length);
-                    if (Encoding.UTF8.GetString(bytes).Equals(ssid, StringComparison.OrdinalIgnoreCase)) return true;
+                    var n = Encoding.UTF8.GetString(bytes);
+                    if (n.Length > 0 && !names.Contains(n, StringComparer.OrdinalIgnoreCase)) names.Add(n);
                 }
-                return false;
+                return names;
             }
             finally { WlanFreeMemory(ptr); }
         }
@@ -114,7 +120,12 @@ public static class WlanNative
             var st = QueryStatus(h);
             if (!st.HasAdapter) return (false, st, st.ErrorMessage.Length > 0 ? st.ErrorMessage : "未检测到无线网卡");
             if (targetSsid.Length == 0) // 未指定 Wi-Fi 名称：只使用当前已连上的网络
-                return st.IsConnected ? (true, st, $"已连接 {st.CurrentSsid}") : (false, st, "请先在系统里连接学校的校园 Wi-Fi，再点「重新连接」");
+                {
+                if (st.IsConnected) return (true, st, $"已连接 {st.CurrentSsid}");
+                var near = VisibleSsids(st.InterfaceGuid);
+                var hint = near is { Count: > 0 } ? $"附近可见：{string.Join("、", near.Take(6))}。" : "";
+                return (false, st, $"电脑当前没有连接任何 Wi-Fi。{hint}请在设置里填写宿舍 Wi-Fi 名称后点「保存并重新连接」，或先在系统里连上它");
+            }
             if (st.IsConnected && st.CurrentSsid.Equals(targetSsid, StringComparison.OrdinalIgnoreCase))
             {
                 AppLogger.Info($"当前已连接到 {st.CurrentSsid}（信号 {st.SignalQuality}%），跳过 Wi-Fi 切换");

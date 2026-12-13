@@ -288,7 +288,7 @@ public partial class MainWindow : Window
         var name = Campuses.DisplayName(_config);
         CampusBadge.Text = name;
         TitleText.Text = $"{(ssid.Length > 0 ? ssid : name)} 一键校园网";
-        InfoSsid.Text = ssid.Length > 0 ? ssid : "当前 Wi-Fi";
+        InfoSsid.Text = ssid.Length > 0 ? ssid : _config.LastSsid.Length > 0 ? _config.LastSsid : "当前 Wi-Fi";
     }
 
     // 设置里选了校区但还没点「保存」时的临时选择

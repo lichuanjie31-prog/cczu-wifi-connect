@@ -1,0 +1,99 @@
+name: 测试、发布与飞书同步
+
+# push 到 main：跑测试 + 构建；若 csproj 的 Version 是新版本（尚无对应 tag），
+# 则自动打 tag、创建 GitHub Release、上传 exe，并把更新日志同步到飞书文档。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 需要完整历史与 tag 以生成更新日志
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: 运行测试
+        run: dotnet run --project tests/CczuWifiConnect.Tests -c Release
+
+      - name: 构建
+        run: dotnet build src/CczuWifiConnect/CczuWifiConnect.csproj -c Release
+
+      - name: 判断是否为新版本
+        id: ver
+        shell: pwsh
+        run: |
+          $csproj = Get-Content src/CczuWifiConnect/CczuWifiConnect.csproj -Raw -Encoding UTF8
+          if ($csproj -notmatch '<Version>([^<]+)</Version>') { throw '未在 csproj 中找到 Version' }
+          $v = $Matches[1].Trim()
+          $tag = "v$v"
+          git fetch --tags --force
+          $exists = [bool](git tag -l $tag)
+          $prev = git describe --tags --abbrev=0 --match 'v*' 2>$null
+          "version=$v"  >> $env:GITHUB_OUTPUT
+          "tag=$tag"    >> $env:GITHUB_OUTPUT
+          "prev=$prev"  >> $env:GITHUB_OUTPUT
+          "is_new=$((-not $exists).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Host "版本 $v，tag 已存在：$exists，上一个 tag：$prev"
+
+      - name: 生成更新日志
+        if: steps.ver.outputs.is_new == 'true'
+        shell: pwsh
+        run: |
+          $prev = '${{ steps.ver.outputs.prev }}'
+          $range = if ($prev) { "$prev..HEAD" } else { 'HEAD' }
+          $lines = git log $range --no-merges --pretty=format:'%s'
+          if (-not $lines) { $lines = @('版本 ${{ steps.ver.outputs.version }}') }
+          ($lines | ForEach-Object { "- $_" }) -join "`n" | Set-Content -Path release-notes.md -Encoding UTF8
+          Get-Content release-notes.md -Encoding UTF8
+
+      - name: 整理发布文件
+        if: steps.ver.outputs.is_new == 'true'
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem src/CczuWifiConnect/bin/Release/net48 -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw '未找到构建出的 exe' }
+          New-Item -ItemType Directory -Force out | Out-Null
+          # README 的"最新版下载"链接使用固定文件名
+          Copy-Item $exe.FullName out/CCZU-WiFi-Connect.exe
+          Copy-Item $exe.FullName "out/CCZU-WiFi-Connect-v${{ steps.ver.outputs.version }}.exe"
+
+      - name: 创建 GitHub Release
+        if: steps.ver.outputs.is_new == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.ver.outputs.tag }}" `
+            --target "${{ github.sha }}" `
+            --title "${{ steps.ver.outputs.tag }}" `
+            --notes-file release-notes.md `
+            out/CCZU-WiFi-Connect.exe `
+            "out/CCZU-WiFi-Connect-v${{ steps.ver.outputs.version }}.exe"
+
+      - name: 同步到飞书文档
+        if: steps.ver.outputs.is_new == 'true'
+        shell: pwsh
+        env:
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_DOC_ID: ${{ secrets.FEISHU_DOC_ID }}
+        run: |
+          ./scripts/feishu-sync.ps1 `
+            -Version "${{ steps.ver.outputs.version }}" `
+            -NotesFile release-notes.md `
+            -DownloadUrl "https://github.com/${{ github.repository }}/releases/download/${{ steps.ver.outputs.tag }}/CCZU-WiFi-Connect.exe" `
+            -ReleaseUrl "https://github.com/${{ github.repository }}/releases/tag/${{ steps.ver.outputs.tag }}"

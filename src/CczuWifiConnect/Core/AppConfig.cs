@@ -12,6 +12,8 @@ public sealed class AppConfig
     public string Protocol { get; set; } = "eportal";   // eportal：常州大学/江理工；drcom：常工
     public string Carrier { get; set; } = "";            // 运营商后缀，如 @cmcc（仅 drcom 协议使用）
     public string Ssid { get; set; } = DefaultSsid;
+    /// <summary>Ssid 留空时，上次认证成功所用的 Wi-Fi 名称；下次没连 Wi-Fi 时自动重连它。</summary>
+    public string LastSsid { get; set; } = "";
     public string Username { get; set; } = "";
     public string Password { get; set; } = "";
     public string PortalHost { get; set; } = DefaultPortalHost;
@@ -43,6 +45,7 @@ public sealed class AppConfig
         Carrier = IsSafeSuffix(Carrier) ? Carrier.Trim() : "";
         // drcom 协议的学校宿舍 Wi-Fi 名称各不相同，允许留空（表示用当前已连上的 Wi-Fi）
         Ssid = string.IsNullOrWhiteSpace(Ssid) ? (IsDrcom ? "" : DefaultSsid) : Ssid.Trim();
+        LastSsid = (LastSsid ?? "").Trim();
         Username = (Username ?? "").Trim();
         Password = (Password ?? "").Trim();
         PortalHost = SanitizeHost(PortalHost);
@@ -74,7 +77,7 @@ public sealed class AppConfig
         string Text(string key, string fallback) => o.TryGetValue(key, out var v) ? v as string ?? "" : fallback;
         int Number(string key, int fallback) => o.TryGetValue(key, out var v) ? Convert.ToInt32(v, CultureInfo.InvariantCulture) : fallback;
         c.Protocol = Text("protocol", c.Protocol); c.Carrier = Text("carrier", c.Carrier);
-        c.Ssid = Text("ssid", c.Ssid);
+        c.Ssid = Text("ssid", c.Ssid); c.LastSsid = Text("lastSsid", c.LastSsid);
         // 老版本配置没有 campus 字段：按 Wi-Fi 名称推断
         c.Campus = o.ContainsKey("campus") ? Text("campus", c.Campus) : Campuses.FindBySsid(c.Ssid)?.Id ?? ""; c.Username = Text("username", c.Username); c.Password = Text("password", c.Password);
         c.PortalHost = Text("portalHost", c.PortalHost); c.DefaultAcName = Text("defaultAcName", c.DefaultAcName);
@@ -88,7 +91,7 @@ public sealed class AppConfig
         var js = new JavaScriptSerializer();
         var fields = new (string Key, object Value)[]
         {
-            ("campus", Campus), ("protocol", Protocol), ("carrier", Carrier), ("ssid", Ssid), ("username", Username), ("password", Password), ("portalHost", PortalHost),
+            ("campus", Campus), ("protocol", Protocol), ("carrier", Carrier), ("ssid", Ssid), ("lastSsid", LastSsid), ("username", Username), ("password", Password), ("portalHost", PortalHost),
             ("portalPagePort", PortalPagePort), ("portalApiPort", PortalApiPort), ("defaultAcName", DefaultAcName), ("autoCloseSeconds", AutoCloseSeconds)
         };
         return "{\r\n" + string.Join(",\r\n", fields.Select(f => $"  \"{f.Key}\": {js.Serialize(f.Value)}")) + "\r\n}";

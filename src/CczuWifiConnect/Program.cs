@@ -44,7 +44,7 @@ public static class Program
         else
         {
             // 开机静默启动：不显示窗口。期间用户双击了程序，或结果需要处理时才弹出
-            var nearby = WlanNative.WaitForNetworkAsync(config.Ssid, earlyCts.Token);
+            var nearby = WlanNative.WaitForNetworkAsync(config.Ssid.Length > 0 ? config.Ssid : config.LastSsid, earlyCts.Token);
             var woken = WaitHandle.WaitAny([wake, ((IAsyncResult)nearby).AsyncWaitHandle]) == 0;
             if (!woken && !nearby.GetAwaiter().GetResult())
             {
