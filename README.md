@@ -1,6 +1,6 @@
 # CCZU-CMCC 一键校园网
 
-常州大学 `CCZU-CMCC` 校园网的一键连接工具，支持 Windows 和安卓手机。
+常州大学 `CCZU-CMCC` 校园网的一键连接工具，支持 Windows、安卓手机，以及 iOS 测试版。
 
 <!-- release:start -->
 ## v2.4.4 更新（2026-12-13）
@@ -18,7 +18,7 @@
 |---|---|---|
 | Windows 10 / 11（64 位） | 正式版 | [下载 exe](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases/latest/download/CCZU-WiFi-Connect.exe) |
 | Android 8.0 及以上 | 已实测可用 | [下载 apk](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases/latest/download/CCZU-WiFi-Connect.apk) |
-| iOS | 尚未开发 | — |
+| iOS 15 及以上 | 测试版，未经真机验证，需侧载 | [安装说明](ios/README.md) |
 
 每次联网都要打开认证网页、填手机号、等验证码，顺利也得 1 分钟，卡的时候 5 分钟都弄不好。
 其实收到过的验证码可以一直用。所以有了这个工具：**双击一次，通常 3 秒内连上网。**

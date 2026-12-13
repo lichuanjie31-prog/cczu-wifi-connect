@@ -1,0 +1,73 @@
+name: iOS 测试与打包
+
+# ios/ 有改动时：在 macOS 上跑单元测试，再打出未签名的 .ipa，
+# 发布到固定的预发布版本 ios-latest（不影响电脑版的 Release 流程和 README 里的"最新版"链接）。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        run: xcodegen generate
+
+      - name: 单元测试（模拟器）
+        run: |
+          UDID=$(xcrun simctl list devices available iPhone | grep -m1 -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}')
+          echo "使用模拟器 $UDID"
+          xcodebuild test -project CCZUWiFi.xcodeproj -scheme CCZUWiFi \
+            -destination "id=$UDID" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: 构建未签名 .ipa
+        run: |
+          xcodebuild archive -project CCZUWiFi.xcodeproj -scheme CCZUWiFi \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/CCZUWiFi.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          mkdir -p build/Payload ../out
+          cp -R build/CCZUWiFi.xcarchive/Products/Applications/CCZUWiFi.app build/Payload/
+          (cd build && zip -qry ../../out/CCZU-WiFi-Connect-iOS.ipa Payload)
+          ls -lh ../out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CCZU-WiFi-Connect-iOS
+          path: out/CCZU-WiFi-Connect-iOS.ipa
+
+      - name: 发布到 ios-latest
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES="iOS 测试版（未签名，需侧载安装），由 ${GITHUB_SHA::7} 自动构建。安装方法见 ios/README.md。"
+          if gh release view ios-latest >/dev/null 2>&1; then
+            gh release upload ios-latest out/CCZU-WiFi-Connect-iOS.ipa --clobber
+            gh release edit ios-latest --notes "$NOTES"
+          else
+            gh release create ios-latest out/CCZU-WiFi-Connect-iOS.ipa \
+              --target "$GITHUB_SHA" --prerelease \
+              --title "iOS 测试版（最新）" --notes "$NOTES"
+          fi

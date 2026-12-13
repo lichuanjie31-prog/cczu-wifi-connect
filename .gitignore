@@ -15,3 +15,8 @@ diag*.txt
 backup-ui-original/
 .archify/
 .gstack/
+
+# iOS：由 XcodeGen 生成，不进仓库
+ios/*.xcodeproj/
+ios/build/
+ios/CCZUWiFi/Info.plist
