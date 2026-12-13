@@ -3,9 +3,15 @@
 常州大学 `CCZU-CMCC` 校园网的一键连接工具，支持 Windows 和安卓手机。
 
 <!-- release:start -->
-## v2.4.4 更新
+## v2.4.4 更新（2026-12-13）
 
-- 详见 [Releases](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases)
+- 常工（Dr.COM）：Wi-Fi 名称留空时，会自动记住上次认证成功的 Wi-Fi，下次没连 Wi-Fi 就自动重连它，不用每次手动连。
+- 没连任何 Wi-Fi 时，提示里会列出附近可见的 Wi-Fi，并告诉你该去哪里填写宿舍 Wi-Fi 名称。
+- 网关返回 `chuserid error` 之类的内部提示时，翻译成看得懂的话：提示检查欠费/停用、登录设备数超限、账号绑定等原因。
+- 修复：只有真的出现代理/超时/网关不可达时，才提示「检测到虚拟网卡」，不再对认证失败一概误报。
+- 新增 GitHub Actions：推送后自动测试、发布 Release，并同步 README 与飞书文档。
+
+**下载：** [CCZU-WiFi-Connect.exe](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases/latest/download/CCZU-WiFi-Connect.exe)　|　[历史版本](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases)
 <!-- release:end -->
 
 | 平台 | 状态 | 获取方式 |
