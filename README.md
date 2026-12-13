@@ -2,10 +2,11 @@
 
 常州大学 `CCZU-CMCC` 校园网的一键连接工具，支持 Windows 和安卓手机。
 
-## v2.2.0 更新
+<!-- release:start -->
+## v2.4.4 更新
 
-- **开机自动连接**（Windows）：在「设置」里打开「开机自启动」开关，开机后在后台联网，连上即退出。默认关闭。
-- **推出安卓手机版**：界面风格与电脑版一致，打开应用即自动认证。见[安卓手机版](#安卓手机版)。
+- 详见 [Releases](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases)
+<!-- release:end -->
 
 | 平台 | 状态 | 获取方式 |
 |---|---|---|
