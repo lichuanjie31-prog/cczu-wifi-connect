@@ -56,6 +56,12 @@ public class PortalTest {
     }
 
     @Test
+    public void jlgSharesCczuPortal() {
+        assertEquals("CMCC-JLG", Portal.JLG_SSID);
+        assertTrue(Portal.loginPath(",b,138", "x", new Portal.Params("10.0.0.2"), 1).startsWith("/eportal/?c=Portal&a=login"));
+    }
+
+    @Test
     public void buildsXzitRequests() {
         assertEquals(",0,2021001@cmcc", Portal.xzitAccount("2021001", "@cmcc"));
         String path = Portal.xzitLoginPath(",0,2021001@cmcc", "p&w", "10.1.2.3", 123456);

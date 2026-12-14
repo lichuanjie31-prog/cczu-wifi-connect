@@ -94,7 +94,8 @@ public final class MainActivity extends Activity {
         glass(R.id.campus_toggle, 99, false);
         glass(R.id.carrier_toggle, 99, false);
         findViewById(R.id.campus_toggle).setOnClickListener(v -> {
-            prefs.edit().putString("campus", isXzit() ? "cczu" : "xzit").apply();
+            String now = prefs.getString("campus", "cczu");
+            prefs.edit().putString("campus", "cczu".equals(now) ? "jlg" : "jlg".equals(now) ? "xzit" : "cczu").apply();
             refreshCampus();
         });
         findViewById(R.id.carrier_toggle).setOnClickListener(v -> {
@@ -118,14 +119,16 @@ public final class MainActivity extends Activity {
     /** 按所选学校更新界面文字、网关地址和运营商按钮。 */
     private void refreshCampus() {
         boolean xzit = isXzit();
-        String ssid = xzit ? Portal.XZIT_SSID : Portal.SSID;
-        ((Button) findViewById(R.id.campus_toggle)).setText(xzit ? "学校：徐工程" : "学校：常州大学");
+        boolean jlg = "jlg".equals(prefs.getString("campus", "cczu"));
+        String ssid = xzit ? Portal.XZIT_SSID : jlg ? Portal.JLG_SSID : Portal.SSID;
+        String school = xzit ? "徐工程" : jlg ? "江理工" : "常州大学";
+        ((Button) findViewById(R.id.campus_toggle)).setText("学校：" + school);
         Button carrier = findViewById(R.id.carrier_toggle);
         carrier.setVisibility(xzit ? View.VISIBLE : View.GONE);
         carrier.setText("运营商：" + Portal.XZIT_CARRIER_NAMES[carrierIndex()]);
         ((TextView) findViewById(R.id.info_portal)).setText(xzit ? Portal.XZIT_HOST : prefs.getString("portalHost", Portal.HOST));
         ((TextView) findViewById(R.id.wifi_target)).setText(ssid);
-        ((TextView) findViewById(R.id.school)).setText(xzit ? "徐工程" : "常州大学");
+        ((TextView) findViewById(R.id.school)).setText(school);
         title.setText("先连上 " + ssid);
         ((TextView) findViewById(R.id.header_title)).setText(ssid + " 一键校园网");
         userInput.setHint(xzit ? "学号" : "手机号");

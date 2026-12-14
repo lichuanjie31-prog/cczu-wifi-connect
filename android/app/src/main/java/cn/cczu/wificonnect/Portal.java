@@ -20,6 +20,8 @@ final class Portal {
     static final String HOST = "211.103.11.101";
     static final String AC_NAME = "0011.0519.250.00";
     static final String SSID = "CCZU-CMCC";
+    /** 江理工与常州大学共用同一套门户，只有 Wi-Fi 名称不同。 */
+    static final String JLG_SSID = "CMCC-JLG";
     static final int PAGE_PORT = 1028;
     static final int API_PORT = 801;
 

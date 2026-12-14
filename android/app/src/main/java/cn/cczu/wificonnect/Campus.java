@@ -59,12 +59,14 @@ final class Campus {
     private final String portalHost, probeUrl;
     private final int apiPort;
     private final boolean xzit;
+    private final boolean jlg;
     private final String suffix;
 
     /** 网关地址和探测地址有默认值，保留在设置存储里便于学校改动或本地测试。 */
     Campus(ConnectivityManager cm, SharedPreferences prefs) {
         this.cm = cm;
         xzit = "xzit".equals(prefs.getString("campus", "cczu"));
+        jlg = "jlg".equals(prefs.getString("campus", "cczu"));
         suffix = prefs.getString("carrier", Portal.XZIT_CARRIER_SUFFIXES[0]);
         portalHost = xzit ? Portal.XZIT_HOST : prefs.getString("portalHost", Portal.HOST);
         apiPort = prefs.getInt("apiPort", Portal.API_PORT);
@@ -88,7 +90,7 @@ final class Campus {
         }
 
         String referer = xzit ? "http://" + portalHost + "/a79.htm"
-                : "http://" + portalHost + ":" + Portal.PAGE_PORT + "/a79.htm?wlanacname=" + params.acName + "&ssid=" + Portal.SSID;
+                : "http://" + portalHost + ":" + Portal.PAGE_PORT + "/a79.htm?wlanacname=" + params.acName + "&ssid=" + ssid();
         String lastError = "认证网关返回格式无法识别";
         String[] accounts = xzit ? new String[] {Portal.xzitAccount(user, suffix)} : Portal.accounts(user);
         for (String account : accounts) {
@@ -138,7 +140,7 @@ final class Campus {
     }
 
     private String ssid() {
-        return xzit ? Portal.XZIT_SSID : Portal.SSID;
+        return xzit ? Portal.XZIT_SSID : jlg ? Portal.JLG_SSID : Portal.SSID;
     }
 
     private Result noWifi() {
