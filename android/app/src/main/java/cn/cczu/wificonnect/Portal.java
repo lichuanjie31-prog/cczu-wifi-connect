@@ -23,6 +23,11 @@ final class Portal {
     static final int PAGE_PORT = 1028;
     static final int API_PORT = 801;
 
+    // 徐工程：Dr.COM 4.x 门户，账号格式 ",0,学号@运营商"
+    static final String XZIT_HOST = "172.16.49.2", XZIT_AC_IP = "172.16.49.1", XZIT_AC_NAME = "BRAS", XZIT_SSID = "xzit-student";
+    static final String[] XZIT_CARRIER_NAMES = {"中国移动", "中国联通", "中国电信"};
+    static final String[] XZIT_CARRIER_SUFFIXES = {"@cmcc", "@unicom", "@telecom"};
+
     private static final String[] ONLINE_TOKENS = {"already online", "already logged", "已经在线", "已在线"};
     private static final String[] CRED_TOKENS = {"密码", "口令", "账号", "用户不存在", "验证码", "ldap auth error"};
 
@@ -65,6 +70,24 @@ final class Portal {
                 "user_password", "123", "ac_logout", "0", "wlan_user_ip", ip, "wlan_user_ipv6", "",
                 "wlan_vlan_id", "0", "wlan_user_mac", "000000000000", "wlan_ac_ip", "", "wlan_ac_name", AC_NAME,
                 "jsVersion", "3.0", "v", Long.toString(now), "_", Long.toString(now));
+    }
+
+    static String xzitAccount(String user, String suffix) {
+        return ",0," + user + suffix;
+    }
+
+    static String xzitLoginPath(String account, String password, String ip, long now) {
+        return "/eportal/portal/login?" + query("callback", "dr" + (now % 100000), "login_method", "1",
+                "user_account", account, "user_password", password, "wlan_user_ip", ip, "wlan_user_ipv6", "",
+                "wlan_user_mac", "000000000000", "wlan_ac_ip", XZIT_AC_IP, "wlan_ac_name", XZIT_AC_NAME,
+                "jsVersion", "4.1.3", "terminal_type", "1", "lang", "zh-cn", "v", Long.toString(now % 10000 + 500), "lang", "zh");
+    }
+
+    static String xzitLogoutPath(String ip, long now) {
+        return "/eportal/portal/logout?" + query("callback", "dr" + (now % 100000), "login_method", "1",
+                "user_account", "drcom", "user_password", "123", "ac_logout", "1", "register_mode", "1",
+                "wlan_user_ip", ip, "wlan_user_ipv6", "", "wlan_vlan_id", "1", "wlan_user_mac", "000000000000",
+                "wlan_ac_ip", "", "wlan_ac_name", "", "jsVersion", "4.1.3", "v", Long.toString(now % 10000 + 500), "lang", "zh");
     }
 
     private static String query(String... pairs) {

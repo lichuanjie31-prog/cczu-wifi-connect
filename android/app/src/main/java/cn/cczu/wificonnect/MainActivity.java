@@ -91,7 +91,45 @@ public final class MainActivity extends Activity {
             retryOnResume = true;
             startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
         });
+        glass(R.id.campus_toggle, 99, false);
+        glass(R.id.carrier_toggle, 99, false);
+        findViewById(R.id.campus_toggle).setOnClickListener(v -> {
+            prefs.edit().putString("campus", isXzit() ? "cczu" : "xzit").apply();
+            refreshCampus();
+        });
+        findViewById(R.id.carrier_toggle).setOnClickListener(v -> {
+            prefs.edit().putString("carrier", Portal.XZIT_CARRIER_SUFFIXES[(carrierIndex() + 1) % Portal.XZIT_CARRIER_SUFFIXES.length]).apply();
+            refreshCampus();
+        });
+        refreshCampus();
         wireHoldToLogout();
+    }
+
+    private boolean isXzit() {
+        return "xzit".equals(prefs.getString("campus", "cczu"));
+    }
+
+    private int carrierIndex() {
+        String c = prefs.getString("carrier", Portal.XZIT_CARRIER_SUFFIXES[0]);
+        for (int i = 0; i < Portal.XZIT_CARRIER_SUFFIXES.length; i++) if (Portal.XZIT_CARRIER_SUFFIXES[i].equals(c)) return i;
+        return 0;
+    }
+
+    /** 按所选学校更新界面文字、网关地址和运营商按钮。 */
+    private void refreshCampus() {
+        boolean xzit = isXzit();
+        String ssid = xzit ? Portal.XZIT_SSID : Portal.SSID;
+        ((Button) findViewById(R.id.campus_toggle)).setText(xzit ? "学校：徐工程" : "学校：常州大学");
+        Button carrier = findViewById(R.id.carrier_toggle);
+        carrier.setVisibility(xzit ? View.VISIBLE : View.GONE);
+        carrier.setText("运营商：" + Portal.XZIT_CARRIER_NAMES[carrierIndex()]);
+        ((TextView) findViewById(R.id.info_portal)).setText(xzit ? Portal.XZIT_HOST : prefs.getString("portalHost", Portal.HOST));
+        ((TextView) findViewById(R.id.wifi_target)).setText(ssid);
+        ((TextView) findViewById(R.id.school)).setText(xzit ? "徐工程" : "常州大学");
+        title.setText("先连上 " + ssid);
+        ((TextView) findViewById(R.id.header_title)).setText(ssid + " 一键校园网");
+        userInput.setHint(xzit ? "学号" : "手机号");
+        passwordInput.setHint(xzit ? "校园网密码" : "认证网页发到手机的验证码");
     }
 
     /** 打开应用、或从 Wi-Fi 设置返回时自动联网。 */

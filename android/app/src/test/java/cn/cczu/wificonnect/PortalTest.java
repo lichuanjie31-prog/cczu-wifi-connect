@@ -54,4 +54,15 @@ public class PortalTest {
         assertEquals("f83dc6c3be7e", p.mac);
         assertEquals("ac2", p.acName);
     }
+
+    @Test
+    public void buildsXzitRequests() {
+        assertEquals(",0,2021001@cmcc", Portal.xzitAccount("2021001", "@cmcc"));
+        String path = Portal.xzitLoginPath(",0,2021001@cmcc", "p&w", "10.1.2.3", 123456);
+        assertTrue(path.startsWith("/eportal/portal/login?"));
+        assertTrue(path.contains("user_account=%2C0%2C2021001%40cmcc"));
+        assertTrue(path.contains("user_password=p%26w"));
+        assertTrue(path.contains("wlan_ac_ip=172.16.49.1") && path.contains("wlan_ac_name=BRAS"));
+        assertTrue(Portal.xzitLogoutPath("10.1.2.3", 1).contains("ac_logout=1"));
+    }
 }

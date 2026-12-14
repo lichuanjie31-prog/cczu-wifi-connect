@@ -58,11 +58,15 @@ final class Campus {
     private final ConnectivityManager cm;
     private final String portalHost, probeUrl;
     private final int apiPort;
+    private final boolean xzit;
+    private final String suffix;
 
     /** 网关地址和探测地址有默认值，保留在设置存储里便于学校改动或本地测试。 */
     Campus(ConnectivityManager cm, SharedPreferences prefs) {
         this.cm = cm;
-        portalHost = prefs.getString("portalHost", Portal.HOST);
+        xzit = "xzit".equals(prefs.getString("campus", "cczu"));
+        suffix = prefs.getString("carrier", Portal.XZIT_CARRIER_SUFFIXES[0]);
+        portalHost = xzit ? Portal.XZIT_HOST : prefs.getString("portalHost", Portal.HOST);
         apiPort = prefs.getInt("apiPort", Portal.API_PORT);
         probeUrl = prefs.getString("probeUrl", "http://connect.rom.miui.com/generate_204");
     }
@@ -83,17 +87,20 @@ final class Campus {
             Log.i(TAG, "联网探测失败，直接认证: " + e.getClass().getSimpleName());
         }
 
-        String referer = "http://" + portalHost + ":" + Portal.PAGE_PORT + "/a79.htm?wlanacname=" + params.acName + "&ssid=" + Portal.SSID;
+        String referer = xzit ? "http://" + portalHost + "/a79.htm"
+                : "http://" + portalHost + ":" + Portal.PAGE_PORT + "/a79.htm?wlanacname=" + params.acName + "&ssid=" + Portal.SSID;
         String lastError = "认证网关返回格式无法识别";
-        for (String account : Portal.accounts(user)) {
+        String[] accounts = xzit ? new String[] {Portal.xzitAccount(user, suffix)} : Portal.accounts(user);
+        for (String account : accounts) {
             Portal.Reply reply;
             try {
-                Response r = get(wifi.network, api(Portal.loginPath(account, password, params, System.currentTimeMillis())), referer, 3000);
+                Response r = get(wifi.network, api(xzit ? Portal.xzitLoginPath(account, password, params.ip, System.currentTimeMillis())
+                        : Portal.loginPath(account, password, params, System.currentTimeMillis())), referer, 3000);
                 reply = Portal.parse(Portal.decode(r.body, r.charset));
             } catch (IOException e) {
                 Log.w(TAG, "认证请求失败: " + e.getClass().getSimpleName());
                 return new Result(Portal.Outcome.FAILURE, "连不上认证网关",
-                        "请确认连的是 " + Portal.SSID + "；开着 VPN 或代理时请先关闭", params.ip);
+                        "请确认连的是 " + ssid() + "；开着 VPN 或代理时请先关闭", params.ip);
             }
             if (reply == null) continue;
             Log.i(TAG, "认证返回 result=" + reply.result + " ret_code=" + reply.retCode);
@@ -116,7 +123,8 @@ final class Campus {
         Wifi wifi = findWifi();
         if (wifi == null) return noWifi();
         try {
-            Response r = get(wifi.network, api(Portal.logoutPath(user, wifi.ip, System.currentTimeMillis())), null, 3000);
+            Response r = get(wifi.network, api(xzit ? Portal.xzitLogoutPath(wifi.ip, System.currentTimeMillis())
+                    : Portal.logoutPath(user, wifi.ip, System.currentTimeMillis())), null, 3000);
             Portal.Reply reply = Portal.parse(Portal.decode(r.body, r.charset));
             boolean ok = reply != null && Portal.classify(reply) == Portal.Outcome.SUCCESS;
             if (ok) cm.reportNetworkConnectivity(wifi.network, false);
@@ -129,8 +137,12 @@ final class Campus {
         }
     }
 
-    private static Result noWifi() {
-        return new Result(Portal.Outcome.FAILURE, "还没连上 Wi-Fi", "请先在系统设置里连接 " + Portal.SSID, "");
+    private String ssid() {
+        return xzit ? Portal.XZIT_SSID : Portal.SSID;
+    }
+
+    private Result noWifi() {
+        return new Result(Portal.Outcome.FAILURE, "还没连上 Wi-Fi", "请先在系统设置里连接 " + ssid(), "");
     }
 
     private String api(String path) {
