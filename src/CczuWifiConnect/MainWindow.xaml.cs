@@ -301,12 +301,15 @@ public partial class MainWindow : Window
     private void UpdateCampusUi()
     {
         var active = ActiveCampus();
-        foreach (var b in new[] { CampusCczuBtn, CampusJlgBtn, CampusCzitBtn })
+        foreach (var b in new[] { CampusCczuBtn, CampusJlgBtn, CampusCzitBtn, CampusXzitBtn })
             b.Opacity = active is not null && active.Id == (string)b.Tag ? 1 : 0.5;
         var hasCarriers = active is { Carriers.Count: > 0 };
         CarrierRow.Visibility = hasCarriers ? Visibility.Visible : Visibility.Collapsed;
         foreach (var b in new[] { CarrierBtn0, CarrierBtn1, CarrierBtn2, CarrierBtn3 })
+        {
+            b.Visibility = active is null || active.Carriers.Any(x => x.Suffix == (string)b.Tag) ? Visibility.Visible : Visibility.Collapsed;
             b.Opacity = (string)b.Tag == _pendingCarrier ? 1 : 0.5;
+        }
     }
 
     private void Campus_Click(object s, RoutedEventArgs e)
@@ -316,6 +319,7 @@ public partial class MainWindow : Window
         SsidInput.Text = c.Ssid;
         HostInput.Text = c.Host;
         if (c.Carriers.Count == 0) _pendingCarrier = "";
+        else if (c.Carriers.All(x => x.Suffix != _pendingCarrier)) _pendingCarrier = c.Carriers[0].Suffix;
         UpdateCampusUi();
     }
 

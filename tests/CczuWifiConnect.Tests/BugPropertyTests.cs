@@ -288,6 +288,10 @@ public static class BugPropertyTests
         // P13: 校区预设——Wi-Fi 名称不区分大小写地映射到校区，自定义名称不误判
         await Prop.CheckAsync("P13.CampusPresets_LookupBySsid", () => Task.FromResult<(bool, string?)>(
             Campuses.FindBySsid("cmcc-jlg")?.Name == "江理工" && Campuses.FindBySsid(" CCZU-CMCC ")?.Name == "常州大学"
+            && Campuses.FindBySsid("XZIT-Student")?.Id == "xzit" && Campuses.Xzit is { Host: "172.16.49.2", AcIp: "172.16.49.1", AcName: "BRAS" }
+            && PortalProtocol.PortalAccount(new AppConfig { Campus = "xzit" }, "2021001@cmcc") == ",0,2021001@cmcc"
+            && PortalProtocol.PortalAccount(new AppConfig { Campus = "czit" }, "2021001@cmcc") == "2021001@cmcc"
+            && PortalProtocol.DefaultParams(new AppConfig { Campus = "xzit", Protocol = "drcom", PortalHost = "172.16.49.2" }, "10.0.0.2").AcIp == "172.16.49.1"
             && Campuses.FindBySsid("Other") is null && Campuses.DisplayName(new AppConfig { Campus = "", Ssid = "Other" }) == "校园网"
             && Campuses.All.Select(c => c.Ssid).Distinct(StringComparer.OrdinalIgnoreCase).Count() == Campuses.All.Count
                 ? (true, null) : (false, "campus lookup mismatch")));

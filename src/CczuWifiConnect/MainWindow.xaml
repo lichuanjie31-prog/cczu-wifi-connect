@@ -177,11 +177,12 @@
                     <StackPanel>
                         <TextBlock Text="连接配置（保存在同目录 config.json）" Foreground="#D5DEEC" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,11"/>
                         <Grid Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <TextBlock Text="校区" Style="{StaticResource FieldLabel}"/>
                             <Button x:Name="CampusCczuBtn" Grid.Column="1" Content="常州大学" Style="{StaticResource SecBtn}" MinHeight="32" FontSize="11.5" Tag="cczu" Click="Campus_Click"/>
                             <Button x:Name="CampusJlgBtn" Grid.Column="3" Content="江理工" Style="{StaticResource SecBtn}" MinHeight="32" FontSize="11.5" Tag="jlg" Click="Campus_Click"/>
                             <Button x:Name="CampusCzitBtn" Grid.Column="5" Content="常工" Style="{StaticResource SecBtn}" MinHeight="32" FontSize="11.5" Tag="czit" Click="Campus_Click"/>
+                            <Button x:Name="CampusXzitBtn" Grid.Column="7" Content="徐工程" Style="{StaticResource SecBtn}" MinHeight="32" FontSize="11.5" Tag="xzit" Click="Campus_Click"/>
                         </Grid>
                         <Grid x:Name="CarrierRow" Margin="0,0,0,8" Visibility="Collapsed">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="*"/><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

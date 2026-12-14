@@ -26,7 +26,7 @@ public static class PortalProtocol
     private static readonly string[] CredTokens = ["密码", "口令", "账号", "用户不存在", "验证码", "ldap auth error"];
 
     public static PortalParams DefaultParams(AppConfig cfg, string ip)
-        => new(cfg.PortalHost, ip, "000000000000", "", cfg.DefaultAcName,
+        => new(cfg.PortalHost, ip, "000000000000", Campuses.FindById(cfg.Campus)?.AcIp ?? "", cfg.DefaultAcName,
                cfg.IsDrcom
                    ? $"http://{cfg.PortalHost}{(cfg.PortalPagePort == 80 ? "" : ":" + cfg.PortalPagePort)}/"
                    : $"http://{cfg.PortalHost}:{cfg.PortalPagePort}/a79.htm?wlanacname={Uri.EscapeDataString(cfg.DefaultAcName)}&ssid={Uri.EscapeDataString(cfg.Ssid)}");
@@ -179,7 +179,7 @@ public static class PortalProtocol
                 // 网页端 loadConfig 的 login_method=1 走门户 API（:801/eportal/portal/login）；只有它能真正放行外网，
                 // 本地 /drcom/login 仅登记会话。所以优先用门户 API，不可用/无法识别时再退回本地接口。
                 PortalOutcome outcome; string detail;
-                var portalTry = await TryEportalPortalLoginAsync(cfg, p, ip, account, pass, now, ct);
+                var portalTry = await TryEportalPortalLoginAsync(cfg, p, ip, PortalAccount(cfg, account), pass, now, ct);
                 if (portalTry is { } pt)
                 {
                     (outcome, detail) = pt;
@@ -214,6 +214,10 @@ public static class PortalProtocol
         }
         return new(PortalOutcome.Failure, "校园网认证失败", lastErr, p.Host, ips[0]);
     }
+
+    /// <summary>门户 API 用的账号：个别学校（徐工程）要求 ",0," 前缀；本地 /drcom/login 仍用原账号。</summary>
+    internal static string PortalAccount(AppConfig cfg, string account)
+        => (Campuses.FindById(cfg.Campus)?.AccountPrefix ?? "") + account;
 
     internal static string BuildEportalPortalLoginPath(string account, string password, string ip, string mac, string acIp, string acName, long now)
         => "/eportal/portal/login?" + BuildQuery(("callback", $"dr{now % 100000}"), ("login_method", "1"), ("user_account", account),
