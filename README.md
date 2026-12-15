@@ -3,17 +3,14 @@
 常州大学 `CCZU-CMCC` 校园网的一键连接工具，支持 Windows、安卓手机，以及 iOS 测试版。
 
 <!-- release:start -->
-## v2.4.5 更新（2026-12-14）
+## v2.4.6 更新（2026-12-15）
 
-- 新增徐工程（xzit-student，Dr.COM 172.16.49.2）支持，版本号 2.4.5
-- Remove duplicate v21 package under scripts
-- Add XZIT Wi-Fi Connect v21 package
-- Add files via upload
-- 新增 iOS 测试版（SwiftUI）与自动打包 .ipa 的 GitHub Actions
-- README：补充 v2.4.4 更新内容
-- CI：发布新版本时自动更新 README 的版本说明与下载链接
+- 脚本版：Release 附带脚本版压缩包，README 补充智能应用控制拦截的原因、脚本版用法与关闭教程，版本号 2.4.6
+- 安卓版新增江理工（CMCC-JLG）支持
+- 安卓版新增徐工程（xzit-student）支持，版本号 2.4.5
+- docs: README 更新到 v2.4.5 [skip ci]
 
-**下载：** [CCZU-WiFi-Connect.exe](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases/latest/download/CCZU-WiFi-Connect.exe)　|　[历史版本](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases)
+**下载：** [CCZU-WiFi-Connect.exe](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases/latest/download/CCZU-WiFi-Connect.exe)　|　[脚本版（被智能应用控制拦截时用）](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases/latest/download/CCZU-WiFi-Connect-Scripts.zip)　|　[历史版本](https://github.com/lichuanjie31-prog/cczu-wifi-connect/releases)
 <!-- release:end -->
 
 | 平台 | 状态 | 获取方式 |
