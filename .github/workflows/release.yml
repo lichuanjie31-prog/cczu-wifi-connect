@@ -70,6 +70,10 @@ jobs:
           # README 的"最新版下载"链接使用固定文件名
           Copy-Item $exe.FullName out/CCZU-WiFi-Connect.exe
           Copy-Item $exe.FullName "out/CCZU-WiFi-Connect-v${{ steps.ver.outputs.version }}.exe"
+          # 脚本版：给被 Windows 智能应用控制拦截 exe 的用户（不用运行 exe）
+          $files = 'CCZU-WiFi-Connect.bat','CCZU-WiFi-Connect.ps1','CCZU-WiFi-Connect.html','使用方法.txt' | ForEach-Object { Join-Path scripts $_ }
+          foreach ($f in $files) { if (-not (Test-Path $f)) { throw "缺少脚本版文件：$f" } }
+          Compress-Archive -Path $files -DestinationPath out/CCZU-WiFi-Connect-Scripts.zip -Force
 
       - name: 创建 GitHub Release
         if: steps.ver.outputs.is_new == 'true'
@@ -82,7 +86,8 @@ jobs:
             --title "${{ steps.ver.outputs.tag }}" `
             --notes-file release-notes.md `
             out/CCZU-WiFi-Connect.exe `
-            "out/CCZU-WiFi-Connect-v${{ steps.ver.outputs.version }}.exe"
+            "out/CCZU-WiFi-Connect-v${{ steps.ver.outputs.version }}.exe" `
+            out/CCZU-WiFi-Connect-Scripts.zip
 
       - name: 更新 README 并提交回 main
         if: steps.ver.outputs.is_new == 'true'

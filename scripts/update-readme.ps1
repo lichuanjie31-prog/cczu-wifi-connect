@@ -12,13 +12,14 @@ $text = [IO.File]::ReadAllText($readme, $utf8)
 $date  = Get-Date -Format 'yyyy-MM-dd'
 $notes = ([IO.File]::ReadAllText((Resolve-Path $NotesFile), $utf8)).Trim()
 $dl    = "https://github.com/$Repo/releases/latest/download/CCZU-WiFi-Connect.exe"
+$zip   = "https://github.com/$Repo/releases/latest/download/CCZU-WiFi-Connect-Scripts.zip"
 $block = @"
 <!-- release:start -->
 ## v$Version 更新（$date）
 
 $notes
 
-**下载：** [CCZU-WiFi-Connect.exe]($dl)　|　[历史版本](https://github.com/$Repo/releases)
+**下载：** [CCZU-WiFi-Connect.exe]($dl)　|　[脚本版（被智能应用控制拦截时用）]($zip)　|　[历史版本](https://github.com/$Repo/releases)
 <!-- release:end -->
 "@
 
